@@ -38,9 +38,22 @@ data channel (no STUN/TURN servers configured, so nothing leaves the network). I
 connection drops (a reload, a locked phone), the game falls back to the door signs, and
 **⋯ → Reconnect the phones** pairs them again without losing progress.
 
+No camera? Every code can also travel as text: tap **Can't scan? Use text instead** under a
+QR code to copy it (send it by message, for instance), and paste it on the other side under
+**Paste the code as text instead**. Where there's no camera or it isn't allowed, the paste
+box opens on its own.
+
 Notes: the camera only works on an **HTTPS** page (GitHub Pages is fine; `localhost` too),
-so a phone opening a laptop's `http://192.168…` address can't scan. Some public or guest
-Wi-Fi networks block devices from talking to each other; a phone's hotspot works.
+so a phone opening a laptop's `http://192.168…` address can't scan (text codes still
+work). Some public or guest Wi-Fi networks block devices from talking to each other; a
+phone's hotspot works.
+
+### Testing on one computer
+
+Open the game in two windows or tabs (same browser is fine: each tab keeps its own saved
+game, so they don't overwrite each other) and pair them with the text codes: copy in one
+window, paste in the other. The two tabs connect to each other just as two phones would.
+For a local copy, `python3 -m http.server` in the repo and `http://localhost:8000` both work.
 
 ## How a game works
 

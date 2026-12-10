@@ -842,3 +842,23 @@ p { margin: 0.5em 0; }
 .rover-wall { stroke: #3b3226; stroke-width: 1; stroke-linecap: round; }
 .rover-token { font-size: 7px; transition: x 0.25s, y 0.25s; }
 .rover-pad .btn { width: 100%; }
+
+/* text instead of QR codes (no camera, or two windows on one computer) */
+.text-alt { width: min(86vw, 340px); margin: 0 auto; display: grid; gap: 8px; }
+.text-alt[open] { padding-bottom: 4px; }
+.text-alt summary { cursor: pointer; text-align: center; color: var(--muted); font-size: 0.9rem; padding: 4px; }
+.text-alt .small { margin: 0; }
+.code-text {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: 0.78rem/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+  color: var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px;
+}
+.code-text:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.no-camera { padding: 18px 8px; }

@@ -1,7 +1,7 @@
 import { h, shake } from './ui.js';
 import { buildGame, normalizeCode, randomCode, codeLength, codeMinutes, LENGTHS, TIME_PER_ROOM, ROLES, VERSION } from './game.js';
 import { startOffer, answerOffer, parsePayload } from './net.js';
-import { qrSvg, scanner } from './qr.js';
+import { qrSvg, codeText, scanner } from './qr.js';
 import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 import { shapeSvg } from './art.js';
 import { t, tr, lang, setLang, signName, LANGS } from './i18n.js';
@@ -19,9 +19,12 @@ let nextCleanups = [];
 const onCleanup = (fn) => nextCleanups.push(fn);
 let rerender = () => {}; // redraws the current screen (after a language change)
 
+// Each tab keeps its own copy (sessionStorage), so two windows on one computer
+// can play both parts; localStorage is the fallback so a phone resumes after
+// the browser closes.
 function loadState() {
   try {
-    const st = JSON.parse(localStorage.getItem(STORE));
+    const st = JSON.parse(sessionStorage.getItem(STORE) || localStorage.getItem(STORE));
     return st && normalizeCode(st.code) ? st : null;
   } catch {
     return null;
@@ -29,8 +32,12 @@ function loadState() {
 }
 
 function saveState() {
-  if (state) localStorage.setItem(STORE, JSON.stringify(state));
-  else localStorage.removeItem(STORE);
+  for (const store of [sessionStorage, localStorage]) {
+    try {
+      if (state) store.setItem(STORE, JSON.stringify(state));
+      else store.removeItem(STORE);
+    } catch { /* private mode or full: keep playing */ }
+  }
 }
 
 function mount(...children) {
@@ -265,6 +272,7 @@ async function pairHost(back) {
   const showQr = () => body.replaceChildren(
     h('p', {}, rich(t('pairHost1'))),
     qrSvg(session.payload),
+    codeText(session.payload),
     h('p', {}, t('pairHost2')),
     h('button', { class: 'btn primary', onclick: startScan }, t('scanReply')),
     h('button', { class: 'btn ghost', onclick: playWithout }, t('playWithout')));
@@ -282,10 +290,6 @@ async function pairHost(back) {
           return true;
         }
         return false;
-      },
-      onError: () => {
-        toast(t('cameraError'));
-        showQr();
       },
     });
     body.replaceChildren(scan.el, h('button', { class: 'btn ghost', onclick: () => { scan.stop(); showQr(); } }, t('cancel')));
@@ -335,7 +339,7 @@ function joinScan(back = joinScreen) {
     }
     useLink(session.link);
     session.link.on('open', () => { if (!done) afterLink(); });
-    body.replaceChildren(h('p', {}, t('pairJoin')), qrSvg(session.payload), h('p', { class: 'center small connecting' }, t('connecting')));
+    body.replaceChildren(h('p', {}, t('pairJoin')), qrSvg(session.payload), codeText(session.payload), h('p', { class: 'center small connecting' }, t('connecting')));
   };
   scan = scanner({
     hint: t('scanHint'),
@@ -350,7 +354,6 @@ function joinScan(back = joinScreen) {
       }
       return false;
     },
-    onError: () => body.replaceChildren(h('p', {}, t('cameraError')), h('button', { class: 'btn', onclick: back }, t('back'))),
   });
   body.replaceChildren(scan.el);
 }
