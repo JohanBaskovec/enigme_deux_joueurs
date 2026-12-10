@@ -11,7 +11,7 @@ so you can only get out by talking.
   no account. The whole house is generated from the game's code, identically on both
   phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  33 kinds of puzzle, each with its own procedural generator and difficulty ramp. Some
+  37 kinds of puzzle, each with its own procedural generator and difficulty ramp. Some
   happen in real time, on both phones at once.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
   *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3), and how many
@@ -122,6 +122,10 @@ force a language.
 | The secret knock *(real time)* | The door, to knock on (any speed, the rhythm must be right) | The rhythm, drawn and playable, and each try drawn under it with the wrong gaps in red |
 | The observatory | A telescope: a small round patch of sky to drag around (upside down on hard rooms) | The star chart with named patterns and the comet circled; the decoy galaxies look just like it |
 | The ping-pong table *(real time)* | One end of the table, lit only near the bat | The other end. Keep a rally going; whoever hits sees where the ball will land and calls it out |
+| The paint shop *(real time)* | Paint pots and a bowl, in a cellar too dark to see colours | The colour to match and, live, the colour of the bowl. Only proportions count |
+| The metal detector *(real time)* | The beach: drag the detector, dig | The headphones: a signal meter and beeps, high for coins, low for junk |
+| The catapult *(real time)* | The catapult behind a wall: aim, power, fire | The field from the tower: haystacks, the chicken coop, cows, the wind and every landing |
+| The tightrope *(real time)* | The windsocks (which way each gust blows) and a crouch button | The storm clouds (which gusts are big) and the acrobat's lean |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 

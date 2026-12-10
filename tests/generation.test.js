@@ -27,6 +27,10 @@ import { buoys, crosses, step as rowStep } from '../js/puzzles/rowing.js';
 import { layout, owner } from '../js/puzzles/railway.js';
 import { judge } from '../js/puzzles/knock.js';
 import { arrival } from '../js/puzzles/pingpong.js';
+import { sameMix, colorGap, TOL as PAINT_TOL } from '../js/puzzles/paint.js';
+import { signal } from '../js/puzzles/detector.js';
+import { land, hit, ANGLE, POWER } from '../js/puzzles/catapult.js';
+import { judge as ropeJudge } from '../js/puzzles/tightrope.js';
 import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
@@ -836,5 +840,86 @@ test('ping-pong: the arrival marker matches where the ball really goes', () => {
       if (side === 1 && y >= 90) break;
     }
     assert.ok(Math.abs(x - want) < 1, `${x} vs ${want}`);
+  }
+});
+
+test('paint shop: proportions count, and different recipes look different', () => {
+  const pots = ['red', 'yellow', 'blue'];
+  assert.ok(sameMix({ red: 2, yellow: 2, blue: 0 }, { red: 1, yellow: 1, blue: 0 }, pots));
+  assert.ok(!sameMix({ red: 2, yellow: 1, blue: 0 }, { red: 1, yellow: 1, blue: 0 }, pots));
+  assert.ok(!sameMix({ red: 0, yellow: 0, blue: 0 }, { red: 1, yellow: 1, blue: 0 }, pots));
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.paint.generate(new RNG(`pt${i}`), level, 'en');
+    const used = d.pots.filter((p) => d.recipe[p]);
+    assert.equal(used.length, [2, 3, 3][level]);
+    const doubled = Object.fromEntries(d.pots.map((p) => [p, d.recipe[p] * 2]));
+    assert.ok(PUZZLES.paint.check(d, doubled));
+    // A mix that looks clearly different is refused, one that looks the same is fine.
+    for (const p of d.pots) {
+      const more = { ...d.recipe, [p]: d.recipe[p] + 1 };
+      assert.equal(PUZZLES.paint.check(d, more), colorGap(more, d.recipe, d.pots) <= PAINT_TOL);
+    }
+    const lone = Object.fromEntries(d.pots.map((p) => [p, p === used[0] ? 1 : 0]));
+    assert.ok(!PUZZLES.paint.check(d, lone));
+  }
+});
+
+test('metal detector: coins and junk are spread out, and the signal leads to them', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.detector.generate(new RNG(`md${i}`), level, 'en');
+    assert.equal(d.coins.length, [2, 3, 4][level]);
+    const all = [...d.coins, ...d.junk];
+    for (let a = 0; a < all.length; a++) {
+      assert.ok(all[a][0] >= 8 && all[a][0] <= 92 && all[a][1] >= 26 && all[a][1] <= 122);
+      for (let b = a + 1; b < all.length; b++) assert.ok(Math.hypot(all[a][0] - all[b][0], all[a][1] - all[b][1]) >= 16);
+    }
+    d.coins.forEach((c, k) => {
+      const at = signal(d, c);
+      assert.equal(at.kind, 'coin');
+      assert.equal(at.strength, 1);
+      assert.ok(signal(d, [c[0] + 6, c[1]]).strength < 1);
+      // Once dug up, it falls silent.
+      assert.ok(signal(d, c, [`c${k}`]).strength < 0.4);
+    });
+    d.junk.forEach((c) => assert.equal(signal(d, c).kind, 'junk'));
+  }
+});
+
+test('catapult: every haystack can be hit without touching the coop', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.catapult.generate(new RNG(`cp${i}`), level, 'en');
+    assert.equal(d.hay.length, [1, 1, 2][level]);
+    const shots = PUZZLES.catapult.answer(d);
+    shots.forEach(([a, p], k) => {
+      assert.ok(Math.abs(a) <= ANGLE && p >= POWER[0] && p <= POWER[1]);
+      // Not at the edge of the controls: some slack in every direction.
+      assert.ok(Math.abs(a) < ANGLE && p > POWER[0] && p < POWER[1], `${a} ${p}`);
+      assert.deepEqual(hit(d, land(d, a, p)), { kind: 'hay', i: k });
+    });
+    assert.ok(Math.hypot(d.coop[0] - d.hay[0][0], d.coop[1] - d.hay[0][1]) >= 15 || d.hay.length > 1);
+  }
+});
+
+test('tightrope: gusts are spaced out, and only the right lean and crouch get across', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.tightrope.generate(new RNG(`tr${i}`), level, 'en');
+    assert.equal(d.gusts.length, [3, 5, 7][level]);
+    assert.equal(d.gusts.filter((g) => g.big).length, [1, 2, 3][level]);
+    d.gusts.forEach((g, k) => {
+      assert.ok(g.at >= 2 && g.at < d.steps && g.at !== d.mid);
+      if (k) assert.ok(g.at - d.gusts[k - 1].at >= 2);
+      const other = g.from === 'L' ? 'R' : 'L';
+      assert.equal(ropeJudge(d, g.at, g.from, true), null);
+      assert.equal(ropeJudge(d, g.at, g.from, false), g.big ? 'crouch' : null);
+      assert.equal(ropeJudge(d, g.at, other, true), 'wrong');
+      assert.equal(ropeJudge(d, g.at, null, true), 'lean');
+    });
+    for (let k = 1; k <= d.steps; k++) {
+      if (!d.gusts.some((g) => g.at === k)) assert.equal(ropeJudge(d, k, null, false), null);
+    }
   }
 });

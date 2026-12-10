@@ -34,6 +34,10 @@ import railway from './railway.js';
 import knock from './knock.js';
 import telescope from './telescope.js';
 import pingpong from './pingpong.js';
+import paint from './paint.js';
+import detector from './detector.js';
+import catapult from './catapult.js';
+import tightrope from './tightrope.js';
 
 export const PUZZLE_LIST = [
   glyphs, maze, constellation, mechanism, cabinets, treasure, clues,
@@ -42,5 +46,6 @@ export const PUZZLE_LIST = [
   etch, mail, theatre, keepers, fireflies,
   balloon, riddles, birds, rowing,
   railway, knock, telescope, pingpong,
+  paint, detector, catapult, tightrope,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));
