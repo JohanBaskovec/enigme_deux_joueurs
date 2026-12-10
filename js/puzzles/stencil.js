@@ -6,7 +6,7 @@ import { note, cooldown } from '../widgets.js';
 import * as audio from '../audio.js';
 import { tr } from '../i18n.js';
 import { range } from '../rng.js';
-import { WORDS } from './cipher.js';
+import { WORDS } from './words.js';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPRSTUVWY';
 const fold = (v) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();

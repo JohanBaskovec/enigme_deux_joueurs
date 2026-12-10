@@ -78,8 +78,8 @@ from the moment you enter the house; they stay within a few seconds of each othe
 ### Languages
 
 The generated house is pure data; all text is written at display time, so the
-interface language never changes the house. The one exception is the grid cipher's
-secret word, which is a real word in the **house's** language. That language comes from
+interface language never changes the house. The one exception is the secret word of
+the lighthouse and the Cardan grille, which is a real word in the **house's** language. That language comes from
 the code word: French games get French code words (`LUNE-527`), English games English
 ones (`FERN-527`), so both phones always agree. A new game uses the creator's language.
 Add `?lang=fr` or `?lang=en` to the URL to
@@ -93,7 +93,7 @@ force a language.
 | Dark maze | Moves through a grid, walls invisible | The wall map and the exit |
 | Constellation | A sky full of stars to tap | The constellation's shape and position (turned on hard rooms) |
 | Mechanism manual | A machine: casing color, lamps, knob, serial; dials | Rulebook: "if… otherwise…" for each dial |
-| Grid cipher | Color × shape letter grid whose key is partly worn off (?); types the word | The word written as colored shapes. Work out which worn row/column is which: only one reading is a real word |
+| Twin cabinets *(real time)* | One of two curio cabinets that should be identical; taps the differences | The other cabinet; taps the differences too. A few objects are swapped, missing, upside down or on another colour of stand: compare out loud, finds light up on both phones |
 | Treasure map | Map with landmarks and named edges (Sea, Mountains…) | Walking directions |
 | Split clues | Half the clues to a safe code + keypad | The other half (only unique together) |
 | Tea clocks | A wall of clocks + a clock to set | Which clock to start from and how much time to add/take away |

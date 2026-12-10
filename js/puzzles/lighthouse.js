@@ -5,7 +5,7 @@ import { h, s, shake } from '../ui.js';
 import { note, cooldown } from '../widgets.js';
 import * as audio from '../audio.js';
 import { tr } from '../i18n.js';
-import { WORDS } from './cipher.js';
+import { WORDS } from './words.js';
 
 const fold = (v) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCase();
 

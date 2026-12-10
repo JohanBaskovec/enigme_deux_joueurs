@@ -11,7 +11,7 @@ import { glyphDistance } from '../js/puzzles/glyphs.js';
 import { lampsFor } from '../js/puzzles/levers.js';
 import { isSafe } from '../js/puzzles/stones.js';
 import { clueText } from '../js/puzzles/clues.js';
-import { WORDS, _readings } from '../js/puzzles/cipher.js';
+import { WORDS } from '../js/puzzles/words.js';
 import { hear } from '../js/puzzles/safe.js';
 import { _trace } from '../js/puzzles/laser.js';
 import { ghostCells } from '../js/puzzles/rover.js';
@@ -74,37 +74,42 @@ test('the house does not depend on the interface language', () => {
   }
 });
 
-test('cipher words: right language, only letters the grid has', () => {
+test('word lists: right language, plain letters, and a French house gets French words', () => {
   for (const l of ['en', 'fr']) {
     WORDS[l].forEach((list, level) => {
       assert.ok(list.length >= 15, `${l} level ${level}`);
-      for (const w of list) assert.match(w, /^[A-Y]+$/, w);
+      for (const w of list) assert.match(w, /^[A-Z]+$/, w);
     });
   }
   for (let i = 0; i < 30; i++) {
-    const fr = PUZZLES.cipher.generate(new RNG(`w${i}`), i % 3, 'fr');
-    assert.ok(WORDS.fr[i % 3].includes(fr.word));
-    assert.ok(PUZZLES.cipher.check(fr, fr.word.toLowerCase()));
-    const en = PUZZLES.cipher.generate(new RNG(`w${i}`), i % 3, 'en');
-    assert.ok(WORDS.en[i % 3].includes(en.word));
+    for (const type of ['lighthouse', 'stencil']) {
+      const fr = PUZZLES[type].generate(new RNG(`w${i}`), i % 3, 'fr');
+      assert.ok(WORDS.fr[i % 3].includes(fr.word), `${type} ${fr.word}`);
+      const en = PUZZLES[type].generate(new RNG(`w${i}`), i % 3, 'en');
+      assert.ok(WORDS.en[i % 3].includes(en.word), `${type} ${en.word}`);
+    }
   }
-  const d = { word: 'FORET' };
-  assert.ok(PUZZLES.cipher.check(d, 'forêt'), 'accents are ignored');
-  // Worn labels: the true reading spells the word, every other reading is not a word.
-  const all = new Set([...WORDS.en.flat(), ...WORDS.fr.flat()]);
+});
+
+test('cabinets: exactly the planted differences differ', () => {
+  const C = PUZZLES.cabinets;
   for (let i = 0; i < SEEDS; i++) {
     const level = i % 3;
-    const c = PUZZLES.cipher.generate(new RNG(`cw${i}`), level, i % 2 ? 'fr' : 'en');
-    const [right, ...wrong] = _readings(c);
-    assert.equal(right, c.word);
-    assert.equal(wrong.length, [1, 2, 4][level] - 1);
-    for (const w of wrong) assert.ok(w !== c.word && !all.has(w), `${c.word} vs ${w}`);
-    assert.equal(c.hiddenRows.length, [1, 2, 2][level]);
-    assert.equal(new Set(c.rowColors).size, 5);
+    const d = C.generate(new RNG(`cab${i}`), level, 'en');
+    const n = [3, 4, 5][level];
+    assert.equal(d.a.length, d.cols * d.rows);
+    assert.equal(d.b.length, d.a.length);
+    assert.equal(d.diffs.length, n);
+    assert.equal(new Set(d.diffs).size, n);
+    d.a.forEach((x, k) => assert.equal(C._same(x, d.b[k]), !d.diffs.includes(k), `seed ${i} cell ${k}`));
+    // No object appears twice in one cabinet (a swap never duplicates).
+    for (const side of [d.a, d.b]) {
+      const items = side.map((x) => x.e).filter(Boolean);
+      assert.equal(new Set(items).size, items.length);
+    }
+    assert.ok(C.check(d, C.answer(d)));
+    assert.ok(!C.check(d, C.answer(d).slice(1)));
   }
-  // A French house really gets French words.
-  const g = buildGame('LUNE-100');
-  for (const r of g.rooms.filter((x) => x.type === 'cipher')) assert.ok(WORDS.fr[r.level].includes(r.data.word));
 });
 
 test('every text exists in both languages', () => {

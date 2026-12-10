@@ -5,7 +5,7 @@ import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 
 // Bump when generation changes: the lobby fingerprint then differs, so two
 // phones running different versions notice right away.
-export const VERSION = '10';
+export const VERSION = '11';
 
 export const LENGTHS = [5, 8, 12];
 
@@ -17,8 +17,8 @@ export const ROLES = {
   sun: { key: 'roleSun', icon: '☀️' },
 };
 
-// The code word also sets the house's language (only the grid cipher's
-// secret word depends on it), so both phones always agree on the content
+// The code word also sets the house's language (only the secret words of
+// the lighthouse and the Cardan grille depend on it), so both phones always agree on the content
 // even if each shows the interface in a different language.
 export const CODE_WORDS_EN = [
   'FERN', 'MOSS', 'OWL', 'PEAR', 'PLUM', 'KITE', 'MINT', 'OAK', 'FOX', 'BEE', 'LARK', 'RAIN', 'SNOW', 'STAR',

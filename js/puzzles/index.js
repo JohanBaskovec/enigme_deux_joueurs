@@ -5,7 +5,7 @@ import glyphs from './glyphs.js';
 import maze from './maze.js';
 import constellation from './constellation.js';
 import mechanism from './mechanism.js';
-import cipher from './cipher.js';
+import cabinets from './cabinets.js';
 import treasure from './treasure.js';
 import clues from './clues.js';
 import clocks from './clocks.js';
@@ -28,7 +28,7 @@ import keepers from './keepers.js';
 import fireflies from './fireflies.js';
 
 export const PUZZLE_LIST = [
-  glyphs, maze, constellation, mechanism, cipher, treasure, clues,
+  glyphs, maze, constellation, mechanism, cabinets, treasure, clues,
   clocks, shelf, stencil, folding, lighthouse,
   pipes, laser, rover, safe, pans, duet, sink, panels,
   etch, mail, theatre, keepers, fireflies,
