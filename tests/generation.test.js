@@ -9,6 +9,7 @@ import { PUZZLE_LIST, PUZZLES } from '../js/puzzles/index.js';
 import { RNG } from '../js/rng.js';
 import { glyphDistance } from '../js/puzzles/glyphs.js';
 import { lampsFor } from '../js/puzzles/levers.js';
+import { isSafe } from '../js/puzzles/stones.js';
 import { clueText } from '../js/puzzles/clues.js';
 import { WORDS, _readings } from '../js/puzzles/cipher.js';
 import { hear } from '../js/puzzles/safe.js';
@@ -123,18 +124,18 @@ test('every text exists in both languages', () => {
       }
     }
     assert.ok(!/undefined/.test(signName({ shape: 'star', color: 'purple' })));
-    for (const k of ['title', 'tagline', 'newGame', 'joinGame', 'enter', 'whichSign', 'helpFoot',
-      'createLinked', 'createLinkedNow', 'createLinkedSub', 'pairTitle', 'preparing', 'pairHost1', 'pairHost2', 'scanReply',
-      'scanCode', 'scanHint', 'pairJoin', 'noCamera', 'useText', 'useTextHow', 'copy', 'copied', 'pasteInstead', 'pastePlaceholder', 'useCode', 'badQr', 'isReply', 'notReply', 'switchedJoin', 'connecting', 'connectFail',
-      'tryAgain', 'playWithout', 'cancel', 'versionMismatch', 'linkOn', 'linkOff', 'linkLost', 'reconnect',
+    for (const k of ['title', 'tagline', 'newGame', 'joinGame', 'enter', 'helpFoot', 'notConnected', 'doorAlone', 'sameNetwork',
+      'createLinked', 'createLinkedNow', 'pairTitle', 'preparing', 'pairHost1', 'pairHost2', 'scanReply',
+      'scanHint', 'pairJoin', 'noCamera', 'useText', 'useTextHow', 'copy', 'copied', 'pasteInstead', 'pastePlaceholder', 'useCode', 'badQr', 'isReply', 'notReply', 'switchedJoin', 'connecting', 'connectFail',
+      'tryAgain', 'cancel', 'versionMismatch', 'linkOn', 'linkOff', 'linkLost', 'reconnect',
       'reconnectShow', 'reconnectScan', 'reconnectText', 'doorLinked', 'connectedLobby', 'enterTogether', 'skipLinked', 'livesTitle', 'livesOffLabel', 'livesOut', 'livesOutText', 'keepPlayingLives', 'endNoLives']) {
       assert.ok(typeof t(k) === 'string' && t(k).length > 2 && t(k) !== k, `${l}: ${k}`);
     }
     for (const n of LIVES) {
       for (const txt of [t('livesDesc', n), t('livesLabel', n)]) assert.ok(txt.length > 5 && !/undefined|NaN/.test(txt), txt);
-      if (n != null) for (const txt of [t('livesLeft', n), t('tipLives', n, true), t('endLives', n, 5)]) assert.ok(!/undefined|NaN/.test(txt), txt);
+      if (n != null) for (const txt of [t('livesLeft', n), t('tipLives', n), t('endLives', n, 5)]) assert.ok(!/undefined|NaN/.test(txt), txt);
     }
-    assert.equal(t('help').length, 7);
+    assert.equal(t('help').length, 6);
   }
   setLang('fr');
   assert.equal(signName({ shape: 'star', color: 'purple' }), 'Étoile violette');
@@ -161,11 +162,6 @@ test('houses have the right size, varied rooms and alternating roles', () => {
     }
     const firstTen = new Set(g.rooms.slice(0, PUZZLE_LIST.length).map((r) => r.type));
     assert.equal(firstTen.size, Math.min(PUZZLE_LIST.length, g.rooms.length), 'all types before repeats');
-    for (const r of g.rooms) {
-      assert.equal(r.doorChoices.length, 4);
-      assert.ok(r.doorChoices.includes(r.door));
-      assert.equal(new Set(r.doorChoices.map((s) => s.shape)).size, 4);
-    }
   }
 });
 
@@ -193,9 +189,9 @@ test('glyphs are all clearly different from each other', () => {
   }
 });
 
-test('levers have exactly one solution', () => {
+test('lever panels have exactly one solution', () => {
   for (let i = 0; i < SEEDS; i++) {
-    const d = PUZZLES.levers.generate(new RNG(`l${i}`), i % 3);
+    const d = PUZZLES.panels.generate(new RNG(`l${i}`), i % 3);
     let count = 0;
     for (let m = 0; m < 1 << d.n; m++) if (lampsFor(d, m) === d.target) count++;
     assert.equal(count, 1);
@@ -278,32 +274,15 @@ test('bookshelf: rules allow exactly one order', () => {
   }
 });
 
-test('stepping stones: the safe stones are exactly one path across', () => {
-  const P = PUZZLES.stones;
+test('sinking stones: the safe stones are exactly one path across', () => {
   for (let i = 0; i < SEEDS; i++) {
-    const d = P.generate(new RNG(`st${i}`), i % 3);
-    const safe = d.stones.map((st) => P._isSafe(d.rule, st));
+    const d = PUZZLES.sink.generate(new RNG(`st${i}`), i % 3);
+    const safe = d.stones.map((st) => isSafe(d.rule, st));
     const onPath = new Set(d.path.map(([x, y]) => y * d.cols + x));
     safe.forEach((v, k) => assert.equal(v, onPath.has(k)));
     assert.equal(d.path[0][1], d.rows - 1);
     assert.equal(d.path[d.path.length - 1][1], 0);
     if (d.rule.frog) assert.ok(d.stones.some((st) => st.frog));
-  }
-});
-
-test('balance: weights are consistent with the ledger', () => {
-  const P = PUZZLES.balance;
-  for (let i = 0; i < SEEDS; i++) {
-    const d = P.generate(new RNG(`bal${i}`), i % 3);
-    const v = d.values;
-    for (const e of d.ledger) {
-      if (e.type === 'direct') assert.equal(v[e.a], e.v);
-      if (e.type === 'plus') assert.equal(v[e.a], v[e.b] + e.k);
-      if (e.type === 'twice') assert.equal(v[e.a], 2 * v[e.b]);
-      if (e.type === 'sum') assert.equal(v[e.a], v[e.b] + v[e.c]);
-    }
-    assert.equal(new Set(Object.values(v)).size, d.shelf.length, 'distinct weights');
-    assert.ok(!P.check(d, []));
   }
 });
 
@@ -438,31 +417,11 @@ test('night watch: the door can always be reached dodging the ghosts, one step p
   }
 });
 
-test('connected houses add the real-time rooms; others never have them', () => {
-  for (let i = 0; i < 40; i++) {
-    const code = `FERN-${100 + i * 12}`;
-    assert.ok(!buildGame(code).rooms.some((r) => PUZZLES[r.type].realtime));
-    const linked = buildGame(code, { linked: true });
-    assert.equal(linked.linked, true);
-  }
-  // Over many connected houses, the real-time rooms do show up.
-  let seen = 0;
-  for (let i = 0; i < 40; i++) if (buildGame(`FERN-${110 + i * 12}`, { linked: true }).rooms.some((r) => PUZZLES[r.type].realtime)) seen++;
-  assert.ok(seen > 10, `real-time rooms in ${seen} of 40 connected 12-room houses`);
-});
-
-test('connected houses swap the improved puzzles for their real-time versions', () => {
-  const swaps = PUZZLE_LIST.filter((p) => p.replaces);
-  assert.deepEqual(swaps.map((p) => p.replaces).sort(), ['balance', 'chimes', 'levers', 'stones']);
-  for (let i = 0; i < 60; i++) {
-    const code = `OWL-${101 + i * 12}`;
-    const plain = buildGame(code).rooms.map((r) => r.type);
-    const linked = buildGame(code, { linked: true }).rooms.map((r) => r.type);
-    for (const p of swaps) {
-      assert.ok(!plain.includes(p.id), `${p.id} needs a connection`);
-      assert.ok(!linked.includes(p.replaces), `${p.replaces} is replaced by ${p.id} when connected`);
-    }
-  }
+test('every kind of room turns up, the real-time ones included', () => {
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) buildGame(`FERN-${110 + i * 12}`).rooms.forEach((r) => seen.add(r.type));
+  assert.deepEqual([...seen].sort(), PUZZLE_LIST.map((p) => p.id).sort());
+  for (const id of ['balance', 'chimes', 'levers', 'stones']) assert.ok(!PUZZLES[id], `${id} is retired`);
 });
 
 test('twin pans: exactly one fair split, and each ledger leans on the other half', () => {

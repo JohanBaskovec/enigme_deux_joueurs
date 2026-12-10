@@ -218,7 +218,6 @@ export default {
   id: 'duet',
   name: 'Chime duet',
   realtime: true,
-  replaces: 'chimes',
   flavor: [
     { en: ['The Bell Tower', 'Two sets of chimes hang on either side of the tower. The music box wants a duet.'],
       fr: ['Le Clocher', 'Deux jeux de carillons pendent de chaque côté de la tour. La boîte à musique veut un duo.'] },

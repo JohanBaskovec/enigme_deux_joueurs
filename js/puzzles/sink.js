@@ -8,7 +8,8 @@ import { note } from '../widgets.js';
 import { PALETTE } from '../art.js';
 import * as audio from '../audio.js';
 import { tr, colorName } from '../i18n.js';
-import stones, { isSafe } from './stones.js';
+import * as stones from './stones.js';
+import { isSafe } from './stones.js';
 import { needsLink, sendTo, listen } from './live.js';
 
 const T = {
@@ -129,7 +130,6 @@ export default {
   id: 'sink',
   name: 'Sinking stones',
   realtime: true,
-  replaces: 'stones',
   flavor: [
     { en: ['The Lily Pond', 'The stepping stones bob gently… a little too gently. Don\'t stand still.'],
       fr: ['La Mare aux nénuphars', 'Les pierres de gué tanguent doucement… un peu trop. Ne reste pas planté là.'] },

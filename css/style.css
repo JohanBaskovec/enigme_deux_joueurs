@@ -78,7 +78,6 @@ p { margin: 0.5em 0; }
 .btn:disabled { opacity: 0.55; transform: none; }
 .btn.choice { display: flex; flex-direction: column; gap: 2px; text-align: left; }
 .btn.choice small { color: var(--muted); font-weight: 400; }
-.btn.follow { margin-top: 22px; background: transparent; border: 2px dashed var(--accent); color: var(--accent); }
 
 .back {
   background: none;
@@ -151,9 +150,6 @@ p { margin: 0.5em 0; }
 .badge.role-moon { background: #9cc3ff; color: var(--accent-ink); }
 .badge.role-sun { background: #ffc46b; color: var(--accent-ink); }
 
-.signs { display: flex; justify-content: center; gap: 14px; margin: 14px 0; }
-.sign { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.sign small { font-size: 0.8rem; color: var(--muted); }
 
 .tips p { margin: 0.4em 0; }
 
@@ -220,11 +216,6 @@ p { margin: 0.5em 0; }
   text-align: center;
   animation: pop 0.25s;
 }
-.big-sign { margin: 10px auto; filter: drop-shadow(0 0 20px #fff6); animation: glow 1.6s ease-in-out infinite alternate; }
-.sign-name { font-size: 1.5rem; font-weight: 800; }
-.sign-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
-.sign-btn { padding: 12px 6px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
-.sign-btn small { font-size: 0.95rem; color: var(--text); }
 
 .toast {
   position: fixed;
@@ -246,7 +237,6 @@ p { margin: 0.5em 0; }
 
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { transform: scale(0.9); opacity: 0; } }
-@keyframes glow { to { filter: drop-shadow(0 0 34px #fffa); transform: scale(1.05); } }
 @keyframes shake {
   20%, 60% { transform: translateX(-7px); }
   40%, 80% { transform: translateX(7px); }
@@ -809,7 +799,6 @@ p { margin: 0.5em 0; }
 @keyframes breathe { from { opacity: 0.5; } to { opacity: 1; } }
 .link-chip { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--panel); font-size: 1.05rem; }
 .link-chip.on { background: #2f5d46; }
-.linked-note { color: inherit; }
 .needs-link { margin-bottom: 12px; }
 .needs-link[hidden] { display: none; }
 

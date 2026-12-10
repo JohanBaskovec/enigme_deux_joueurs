@@ -304,7 +304,6 @@ export default {
   id: 'pans',
   name: 'Twin pans',
   realtime: true,
-  replaces: 'balance',
   flavor: [
     { en: ['The Market Hall', 'A great brass scale stands between two stalls. The shutter only lifts when it hangs level.'],
       fr: ['La Halle du marché', 'Une grande balance de laiton trône entre deux étals. Le rideau ne se lève que si elle est à niveau.'] },

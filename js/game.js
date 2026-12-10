@@ -5,7 +5,7 @@ import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 
 // Bump when generation changes: the lobby fingerprint then differs, so two
 // phones running different versions notice right away.
-export const VERSION = '9';
+export const VERSION = '10';
 
 export const LENGTHS = [5, 8, 12];
 
@@ -92,16 +92,13 @@ export function randomCode(lengthIndex, timeIndex = 0, houseLang = 'en', rand = 
 }
 
 /**
- * The whole house for a code. Connected games (phones linked over the local
- * network) also get the real-time puzzles, and a different house.
+ * The whole house for a code. The two phones are always connected, so every
+ * puzzle type can appear, the real-time ones included.
  */
-export function buildGame(code, { linked = false } = {}) {
-  const seed = `echo:${VERSION}:${code}${linked ? ':link' : ''}`;
+export function buildGame(code) {
+  const seed = `echo:${VERSION}:${code}`;
   const rng = new RNG(seed);
-  // Connected houses get the real-time rooms, which take the place of the
-  // offline puzzle they improve on (`replaces`).
-  const replaced = new Set(linked ? PUZZLE_LIST.filter((p) => p.realtime && p.replaces).map((p) => p.replaces) : []);
-  const types = PUZZLE_LIST.filter((p) => (linked ? !replaced.has(p.id) : !p.realtime)).map((p) => p.id);
+  const types = PUZZLE_LIST.map((p) => p.id);
   const length = codeLength(code);
   const houseLang = codeLang(code);
 
@@ -122,14 +119,12 @@ export function buildGame(code, { linked = false } = {}) {
     const rr = new RNG(`${seed}:room${idx}`);
     const data = P.generate(rr, level, houseLang);
     const flavor = rr.int(0, P.flavor.length - 1); // index: text is picked at render time
-    // Four door signs with four different shapes, so they're easy to tell apart.
-    const signs = rr.sample(SIGN_SHAPES, 4).map((shape) => ({ shape, color: rr.pick(SIGN_COLORS) }));
-    const room = { idx, type, level, data, solver, flavor, door: signs[0], doorChoices: rr.shuffle(signs) };
+    const room = { idx, type, level, data, solver, flavor };
     solver = solver === 'moon' ? 'sun' : 'moon';
     return room;
   });
 
-  const fp = hashString(VERSION + JSON.stringify(rooms.map((r) => [r.type, r.data, r.solver, r.door])));
+  const fp = hashString(VERSION + JSON.stringify(rooms.map((r) => [r.type, r.data, r.solver])));
   const fingerprint = [0, 1, 2].map((i) => SIGNS[((fp >>> (i * 10)) & 1023) % SIGNS.length]);
-  return { code, linked, length, houseLang, minutes: codeMinutes(code), lives: codeLives(code), rooms, fingerprint };
+  return { code, length, houseLang, minutes: codeMinutes(code), lives: codeLives(code), rooms, fingerprint };
 }

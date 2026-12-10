@@ -238,7 +238,6 @@ export default {
   id: 'panels',
   name: 'Twin lever panels',
   realtime: true,
-  replaces: 'levers',
   flavor: [
     { en: ['The Power Station', 'Two control desks face each other across the turbine hall. The main switch has two keyholes.'],
       fr: ['La Centrale', 'Deux pupitres se font face dans la salle des turbines. L\'interrupteur général a deux serrures.'] },

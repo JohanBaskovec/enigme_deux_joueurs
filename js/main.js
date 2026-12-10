@@ -1,16 +1,15 @@
 import { h, shake } from './ui.js';
-import { buildGame, normalizeCode, randomCode, codeLength, codeMinutes, codeLives, LENGTHS, TIME_PER_ROOM, LIVES, ROLES, VERSION } from './game.js';
+import { buildGame, normalizeCode, randomCode, codeLength, LENGTHS, TIME_PER_ROOM, LIVES, ROLES, VERSION } from './game.js';
 import { startOffer, answerOffer, parsePayload } from './net.js';
 import { qrSvg, codeText, scanner } from './qr.js';
 import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
-import { shapeSvg } from './art.js';
-import { t, tr, lang, setLang, signName, LANGS } from './i18n.js';
+import { t, tr, lang, setLang, LANGS } from './i18n.js';
 import { RNG } from './rng.js';
 import * as audio from './audio.js';
 
 const STORE = 'echo-house:v1';
 const app = document.getElementById('app');
-let state = loadState(); // { code, role, room, startedAt, finishedAt, timerOff, linked }
+let state = loadState(); // { v, code, role, room, startedAt, finishedAt, timerOff, mistakes, livesOff }
 let game = null;
 // Cleanups of the screen on display, and of the screen being built (screens
 // are built before they are mounted, so the two must not be mixed).
@@ -25,7 +24,8 @@ let rerender = () => {}; // redraws the current screen (after a language change)
 function loadState() {
   try {
     const st = JSON.parse(sessionStorage.getItem(STORE) || localStorage.getItem(STORE));
-    return st && normalizeCode(st.code) ? st : null;
+    // A game saved by another version would build a different house.
+    return st && st.v === VERSION && normalizeCode(st.code) ? st : null;
   } catch {
     return null;
   }
@@ -104,10 +104,6 @@ function langSwitch() {
     }, l.toUpperCase())));
 }
 
-function signTile(sign, size = 44) {
-  return h('div', { class: 'sign' }, shapeSvg(sign.shape, sign.color, { size }), h('small', {}, signName(sign)));
-}
-
 let wakeLock = null;
 async function keepAwake() {
   try {
@@ -121,7 +117,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && state && state.startedAt && !state.finishedAt) keepAwake();
 });
 
-// ---------- connected play (phones linked over the local network) ----------
+// ---------- the link between the two phones (local network) ----------
 
 let link = null; // the current net.js link, if any
 const statusFns = new Set();
@@ -167,10 +163,10 @@ function afterLink() {
   else lobby();
 }
 
-function newLinkedGame(code, role) {
-  state = { code, role, room: 0, startedAt: null, finishedAt: null, linked: true };
+function newGame(code, role) {
+  state = { v: VERSION, code, role, room: 0, startedAt: null, finishedAt: null };
   saveState();
-  game = buildGame(code, { linked: true });
+  game = buildGame(code);
 }
 
 /** Moves on to `room` (never back). `tell` also moves the partner's phone. */
@@ -186,7 +182,7 @@ function goTo(room, tell) {
 
 function onMessage(m) {
   if (m.t === 'game') { // the partner started a new connected game
-    newLinkedGame(m.code, m.role === 'moon' ? 'sun' : 'moon');
+    newGame(m.code, m.role === 'moon' ? 'sun' : 'moon');
     lobby();
     return;
   }
@@ -254,19 +250,11 @@ async function pairHost(back) {
     if (session && !session.link.open) session.link.close();
   });
   mount(h('main', { class: 'screen' }, backBtn(back), h('h2', {}, t('pairTitle')), body));
-  const playWithout = () => {
-    if (!state.startedAt) { // a fresh game: back to reading the code aloud
-      state.linked = false;
-      saveState();
-      game = buildGame(state.code);
-      lobby();
-    } else roomScreen();
-  };
   const fail = () => {
     if (done) return;
     body.replaceChildren(h('p', {}, t('connectFail')),
       h('button', { class: 'btn primary', onclick: () => pairHost(back) }, t('tryAgain')),
-      h('button', { class: 'btn ghost', onclick: playWithout }, t('playWithout')));
+      h('button', { class: 'btn ghost', onclick: back }, t('back')));
   };
   try {
     session = await startOffer({
@@ -288,8 +276,7 @@ async function pairHost(back) {
     qrSvg(session.payload),
     codeText(session.payload),
     h('p', {}, t('pairHost2')),
-    h('button', { class: 'btn primary', onclick: startScan }, t('scanReply')),
-    h('button', { class: 'btn ghost', onclick: playWithout }, t('playWithout')));
+    h('button', { class: 'btn primary', onclick: startScan }, t('scanReply')));
   function startScan() {
     scan = scanner({
       hint: t('scanHint'),
@@ -318,7 +305,7 @@ async function pairHost(back) {
 
 /** The second phone: scans the first phone's code, then shows its reply.
  *  `scanned`: a code already read (the first phone scanned the other's first code). */
-function joinScan(back = joinScreen, scanned = null) {
+function joinScan(back = home, scanned = null) {
   rerender = () => {};
   const body = h('div', { class: 'pair' });
   let scan = null;
@@ -336,6 +323,7 @@ function joinScan(back = joinScreen, scanned = null) {
     let startedAt = same ? state.startedAt : null;
     if (offer.elapsed != null && (!startedAt || Date.now() - startedAt < offer.elapsed)) startedAt = Date.now() - offer.elapsed;
     state = {
+      v: VERSION,
       code: offer.code,
       role: offer.role === 'moon' ? 'sun' : 'moon',
       room: Math.max(offer.room, same ? state.room : 0),
@@ -344,15 +332,15 @@ function joinScan(back = joinScreen, scanned = null) {
       timerOff: offer.timerOff || !!(same && state.timerOff),
       mistakes: same ? state.mistakes : undefined,
       livesOff: !!(same && state.livesOff),
-      linked: true,
     };
     saveState();
-    game = buildGame(state.code, { linked: true });
+    game = buildGame(state.code);
     body.replaceChildren(h('p', { class: 'center' }, t('preparing')));
     try {
       session = await answerOffer(offer);
     } catch {
-      body.replaceChildren(h('p', {}, t('connectFail')), h('button', { class: 'btn primary', onclick: () => joinScan(back) }, t('tryAgain')));
+      body.replaceChildren(h('p', {}, t('connectFail')), h('button', { class: 'btn primary', onclick: () => joinScan(back) }, t('tryAgain')),
+        h('button', { class: 'btn ghost', onclick: back }, t('back')));
       return;
     }
     if (done) {
@@ -391,7 +379,7 @@ function reconnectMenu() {
 
 /** 🔗 in the room header: connected or not (tap to reconnect). */
 function linkChip() {
-  if (!state || !state.linked) return null;
+  if (!state) return null;
   const el = h('button', { class: 'link-chip' });
   const paint = () => {
     el.classList.toggle('on', connected());
@@ -418,12 +406,13 @@ function home() {
     saved && h('button', { class: 'btn primary', onclick: resume },
       state.finishedAt ? t('seeResults', state.code) : t('continue', state.code, Math.min(state.room + 1, codeLength(state.code)))),
     h('button', { class: `btn ${saved ? '' : 'primary'}`, onclick: () => createScreen() }, t('newGame')),
-    h('button', { class: 'btn', onclick: joinScreen }, t('joinGame')),
+    h('button', { class: 'btn', onclick: () => joinScan() }, t('joinGame')),
+    h('p', { class: 'small center' }, t('sameNetwork')),
     h('button', { class: 'btn ghost', onclick: () => helpScreen() }, t('howToPlay'))));
 }
 
 function resume() {
-  game = buildGame(state.code, { linked: !!state.linked });
+  game = buildGame(state.code);
   if (state.finishedAt) endScreen();
   else if (state.startedAt) roomScreen();
   else lobby();
@@ -458,77 +447,16 @@ function createScreen(lengthIdx = 1, timeIdx = 0, livesIdx = 0) {
     h('p', { class: 'small center lives-desc' }, t('livesDesc', LIVES[livesIdx])),
     h('button', {
       class: 'btn primary',
-      // The house's content language follows the creator's language.
-      onclick: () => roleScreen(code(), true),
-    }, t('create')),
-    h('button', {
-      class: 'btn',
       onclick: () => {
-        newLinkedGame(code(), 'moon');
+        // The house's content language follows the creator's language.
+        newGame(code(), 'moon');
         if (connected()) { // already linked: start it on both phones at once
           send({ t: 'game', code: state.code, role: state.role });
           lobby();
         } else pairHost(() => createScreen(lengthIdx, timeIdx, livesIdx));
       },
     }, connected() ? t('createLinkedNow') : t('createLinked')),
-    h('p', { class: 'small center' }, t('createLinkedSub'))));
-}
-
-function joinScreen() {
-  rerender = joinScreen;
-  const input = h('input', {
-    class: 'code-input',
-    placeholder: lang() === 'fr' ? 'LUNE-527' : 'FERN-527',
-    autocomplete: 'off',
-    autocapitalize: 'characters',
-    spellcheck: 'false',
-  });
-  const form = h('form', {
-    onsubmit: (e) => {
-      e.preventDefault();
-      const code = normalizeCode(input.value);
-      if (!code) {
-        shake(input);
-        toast(t('badCode'));
-        return;
-      }
-      roleScreen(code, false);
-    },
-  }, input, h('button', { class: 'btn primary', type: 'submit' }, t('next')));
-  mount(h('main', { class: 'screen' },
-    backBtn(home),
-    h('h2', {}, t('joinGame')),
-    h('button', { class: 'btn primary', onclick: () => joinScan() }, t('scanCode')),
-    h('p', { class: 'small' }, t('createLinkedSub')),
-    h('p', {}, t('joinIntro')),
-    form));
-}
-
-function roleScreen(code, isCreator) {
-  rerender = () => roleScreen(code, isCreator);
-  const pick = (role) => {
-    state = { code, role, room: 0, startedAt: null, finishedAt: null };
-    saveState();
-    game = buildGame(code);
-    lobby();
-  };
-  mount(h('main', { class: 'screen' },
-    backBtn(isCreator ? () => createScreen() : joinScreen),
-    h('h2', {}, isCreator ? t('readCode') : t('code')),
-    h('div', { class: 'big-code' }, code),
-    h('p', { class: 'center small' }, `${t('rooms', codeLength(code))} · ${t('limitLabel', codeMinutes(code))} · ${t('livesLabel', codeLives(code))}`),
-    isCreator && navigator.share && h('button', {
-      class: 'btn ghost',
-      onclick: () => {
-        const url = `${location.origin}${location.pathname}?join=${code}`;
-        navigator.share({ title: t('title'), text: t('shareText', code), url }).catch(() => {});
-      },
-    }, t('sendLink')),
-    h('h3', {}, t('pickLantern')),
-    h('p', {}, t('eachDifferent')),
-    h('div', { class: 'row' },
-      h('button', { class: 'btn role-btn role-moon', onclick: () => pick('moon') }, h('span', { class: 'role-icon' }, '🌙'), roleName('moon')),
-      h('button', { class: 'btn role-btn role-sun', onclick: () => pick('sun') }, h('span', { class: 'role-icon' }, '☀️'), roleName('sun')))));
+    h('p', { class: 'small center' }, t('sameNetwork'))));
 }
 
 function lobby() {
@@ -541,12 +469,11 @@ function lobby() {
     h('div', { class: 'big-code small-code' }, state.code),
     connected()
       ? [h('p', { class: 'note linked-note' }, t('connectedLobby')), h('p', {}, rich(t('enterTogether')))]
-      : [h('p', {}, t('checkSigns')), h('div', { class: 'signs' }, game.fingerprint.map((sg) => signTile(sg, 48))),
-        state.linked && h('button', { class: 'btn ghost', onclick: reconnectMenu }, t('reconnect'))],
+      : [h('p', {}, t('notConnected')), h('button', { class: 'btn', onclick: reconnectMenu }, t('reconnect'))],
     h('p', { class: 'center small' }, `${t('rooms', game.length)} · ${t('limitLabel', game.minutes)} · ${t('livesLabel', game.lives)}`),
     h('div', { class: 'note tips' }, h('p', {}, t('tip1')), h('p', {}, t('tip2')),
       h('p', {}, game.minutes ? t('tip3Timed', game.minutes) : t('tip3')),
-      game.lives != null && h('p', {}, t('tipLives', game.lives, !connected() && !state.linked))),
+      game.lives != null && h('p', {}, t('tipLives', game.lives))),
     h('button', {
       class: 'btn primary',
       onclick: () => {
@@ -611,7 +538,7 @@ function timeUp() {
 
 // ---------- lives (mistakes allowed) ----------
 
-// Each phone counts the mistakes made on it (state.mistakes[role]); connected
+// Each phone counts the mistakes made on it (state.mistakes[role]) and the
 // phones share their counts, so the pool is common to both players.
 const livesFns = new Set();
 const notifyLives = () => livesFns.forEach((fn) => fn());
@@ -722,11 +649,12 @@ function roomScreen() {
     },
   };
   const body = isSolver ? P.renderSolver(room.data, ctx) : P.renderGuide(room.data, ctx);
-  // Without a live connection, the guide follows through the door by its sign.
-  const follow = !isSolver && h('button', { class: 'btn follow', onclick: () => confirmDoor(room) }, t('partnerOpened'));
-  if (follow) {
-    follow.hidden = connected();
-    onCleanup(onStatus(() => { follow.hidden = connected(); }));
+  // Real-time rooms say so themselves when the phones lose each other.
+  const offline = !P.realtime && h('div', { class: 'note needs-link' }, h('p', {}, t('notConnected')),
+    h('button', { class: 'btn primary', onclick: reconnectMenu }, t('reconnect')));
+  if (offline) {
+    offline.hidden = connected();
+    onCleanup(onStatus(() => { offline.hidden = connected(); }));
   }
   const progress = h('div', { class: 'progress' },
     game.rooms.map((r, i) => h('span', { class: i < state.room ? 'done' : i === state.room ? 'now' : '' })));
@@ -740,74 +668,42 @@ function roomScreen() {
         linkChip(),
         livesChip(),
         timerChip(),
-        h('button', { class: 'icon-btn', onclick: () => menu(room, isSolver), 'aria-label': t('menu') }, '⋯'))),
+        h('button', { class: 'icon-btn', onclick: () => menu(room), 'aria-label': t('menu') }, '⋯'))),
     progress,
+    offline,
     h('p', { class: 'flavor' }, flavorText),
     h('div', { class: `role-line ${isSolver ? 'solver' : 'guide'}` },
       h('strong', {}, isSolver ? t('solverRole') : t('guideRole')),
       h('span', {}, isSolver ? P.solverHint(room.data) : P.guideHint(room.data))),
-    body,
-    follow));
+    body));
 }
 
 function doorOpened(room, skipped = false, remote = false) {
   doorShowing = true;
   if (!skipped) audio.success();
   if (!remote) send({ t: 'solved', room: state.room, skipped });
-  if (connected() || remote) {
-    overlay(
-      h('h2', {}, skipped ? t('sideDoor') : t('doorOpen')),
-      h('p', {}, t('doorLinked')),
-      h('div', { class: 'logo' }, '🚪'),
-      h('button', { class: 'btn primary', onclick: advance }, state.room + 1 >= game.length ? t('stepOutside') : t('stepThrough')));
-    return;
-  }
   overlay(
     h('h2', {}, skipped ? t('sideDoor') : t('doorOpen')),
-    h('p', {}, t('signGlows')),
-    h('div', { class: 'big-sign' }, shapeSvg(room.door.shape, room.door.color, { size: 120 })),
-    h('p', { class: 'sign-name' }, signName(room.door)),
+    h('p', {}, connected() || remote ? t('doorLinked') : t('doorAlone')),
+    h('div', { class: 'logo' }, '🚪'),
     h('button', { class: 'btn primary', onclick: advance }, state.room + 1 >= game.length ? t('stepOutside') : t('stepThrough')));
-}
-
-function confirmDoor(room) {
-  overlay(
-    h('h2', {}, t('whichSign')),
-    h('div', { class: 'sign-choices' }, room.doorChoices.map((sg) => {
-      const b = h('button', { class: 'sign-btn' }, signTile(sg, 56));
-      b.addEventListener('click', () => {
-        if (sg === room.door) {
-          audio.success();
-          advance();
-        } else {
-          audio.fail();
-          shake(b);
-          toast(t('wrongSign'));
-        }
-      });
-      return b;
-    })),
-    h('button', { class: 'btn ghost', onclick: closeOverlay }, t('notYet')));
 }
 
 function advance() {
   goTo(state.room + 1, true);
 }
 
-function menu(room, isSolver) {
+function menu(room) {
   overlay(
     h('h2', {}, t('menu')),
     h('div', { class: 'menu-lang' }, h('span', {}, t('language')), langSwitch()),
     h('button', { class: 'btn', onclick: () => helpScreen(roomScreen) }, t('howToPlay')),
-    state.linked && !connected() && h('button', { class: 'btn', onclick: reconnectMenu }, t('reconnect')),
+    !connected() && h('button', { class: 'btn', onclick: reconnectMenu }, t('reconnect')),
     h('button', {
       class: 'btn',
-      onclick: () => {
-        if (isSolver || connected()) doorOpened(room, true);
-        else confirmDoor(room);
-      },
+      onclick: () => doorOpened(room, true),
     }, t('skipRoom')),
-    h('p', { class: 'small' }, connected() ? t('skipLinked') : isSolver ? t('skipSolver') : t('skipGuide')),
+    h('p', { class: 'small' }, t('skipLinked')),
     h('button', { class: 'btn', onclick: () => { closeOverlay(); home(); } }, t('backToTitle')),
     h('button', { class: 'btn ghost', onclick: closeOverlay }, t('close')));
 }
@@ -827,7 +723,7 @@ function endScreen() {
     game.lives != null && h('p', { class: 'center' }, state.livesOff ? t('endNoLives') : t('endLives', mistakesMade(), game.lives)),
     h('p', { class: 'center' }, t('another')),
     h('button', { class: 'btn primary', onclick: () => { state = null; saveState(); createScreen(); } }, t('newGame')),
-    h('button', { class: 'btn', onclick: () => { state = null; saveState(); joinScreen(); } }, t('joinGame')),
+    h('button', { class: 'btn', onclick: () => { state = null; saveState(); joinScan(); } }, t('joinGame')),
     h('button', { class: 'btn ghost', onclick: home }, t('titleScreen'))));
 }
 
@@ -892,9 +788,5 @@ function devScreen() {
 const params = new URLSearchParams(location.search);
 if (LANGS.includes(params.get('lang'))) setLang(params.get('lang'));
 applyLang();
-const joinCode = normalizeCode(params.get('join'));
 if (params.has('dev')) devScreen();
-else if (joinCode) {
-  history.replaceState(null, '', location.pathname);
-  roleScreen(joinCode, false);
-} else home();
+else home();
