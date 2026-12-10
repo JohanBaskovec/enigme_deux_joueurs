@@ -10,7 +10,7 @@ import { RNG } from '../js/rng.js';
 import { glyphDistance } from '../js/puzzles/glyphs.js';
 import { lampsFor } from '../js/puzzles/levers.js';
 import { clueText } from '../js/puzzles/clues.js';
-import { WORDS } from '../js/puzzles/cipher.js';
+import { WORDS, _readings } from '../js/puzzles/cipher.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
 const CODE_WORDS = CODE_WORDS_EN;
@@ -78,6 +78,18 @@ test('cipher words: right language, only letters the grid has', () => {
   }
   const d = { word: 'FORET' };
   assert.ok(PUZZLES.cipher.check(d, 'forêt'), 'accents are ignored');
+  // Worn labels: the true reading spells the word, every other reading is not a word.
+  const all = new Set([...WORDS.en.flat(), ...WORDS.fr.flat()]);
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const c = PUZZLES.cipher.generate(new RNG(`cw${i}`), level, i % 2 ? 'fr' : 'en');
+    const [right, ...wrong] = _readings(c);
+    assert.equal(right, c.word);
+    assert.equal(wrong.length, [1, 2, 4][level] - 1);
+    for (const w of wrong) assert.ok(w !== c.word && !all.has(w), `${c.word} vs ${w}`);
+    assert.equal(c.hiddenRows.length, [1, 2, 2][level]);
+    assert.equal(new Set(c.rowColors).size, 5);
+  }
   // A French house really gets French words.
   const g = buildGame('LUNE-100');
   for (const r of g.rooms.filter((x) => x.type === 'cipher')) assert.ok(WORDS.fr[r.level].includes(r.data.word));

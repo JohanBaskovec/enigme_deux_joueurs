@@ -57,7 +57,7 @@ force a language.
 | Constellation | A sky full of stars to tap | The constellation's shape and position (turned on hard rooms) |
 | Mechanism manual | A machine: casing color, lamps, knob, serial; dials | Rulebook: "if… otherwise…" for each dial |
 | Lever wiring | Which lamps must glow; the levers | Which lamps each lever flips (unique XOR solution) |
-| Grid cipher | Color × shape letter grid; types the word | The word written as colored shapes |
+| Grid cipher | Color × shape letter grid whose key is partly worn off (?); types the word | The word written as colored shapes. Work out which worn row/column is which: only one reading is a real word |
 | Wind chimes | Five jumbled chimes, found by ear | The tune as dots on a staff |
 | Treasure map | Map with landmarks and named edges (Sea, Mountains…) | Walking directions |
 | Split clues | Half the clues to a safe code + keypad | The other half (only unique together) |

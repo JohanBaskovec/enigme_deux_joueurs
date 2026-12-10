@@ -441,6 +441,12 @@ p { margin: 0.5em 0; }
   border-radius: 8px;
 }
 .swatch { display: inline-block; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #0004; }
+.swatch.blank { display: inline-grid; place-items: center; background: #ffffff10; border: 2px dashed var(--muted); color: var(--muted); font-weight: 800; }
+.swatch.pencil { border: 2px dashed #fff; opacity: 0.75; }
+.cipher-grid .worn { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.cipher-grid .worn .q { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 2px dashed var(--muted); border-radius: 6px; color: var(--muted); font-weight: 800; }
+.cipher-grid .pencil { opacity: 0.7; }
+.cipher-grid .worn .q .icon { display: block; }
 .word-form { display: flex; flex-direction: column; gap: 0; }
 .tiles { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .tile { background: #fff8; border-radius: 10px; padding: 6px; box-shadow: 0 2px 0 #3b322633; }

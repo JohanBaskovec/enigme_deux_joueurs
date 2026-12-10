@@ -50,22 +50,6 @@ export function fail() {
   tone(105, { dur: 0.3, vol: 0.15, type: 'triangle', delay: 0.08 });
 }
 
-/** A steady beep for `dur` seconds (lighthouse). Silent until sound is unlocked by a tap. */
-export function beep(dur) {
-  if (!ac || ac.state !== 'running') return;
-  const t = ac.currentTime;
-  const o = ac.createOscillator();
-  const g = ac.createGain();
-  o.frequency.value = 660;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.06, t + 0.02);
-  g.gain.setValueAtTime(0.06, t + Math.max(0.03, dur - 0.04));
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(ac.destination);
-  o.start(t);
-  o.stop(t + dur + 0.05);
-}
-
 export function click() {
   tone(880, { dur: 0.05, vol: 0.05, type: 'square' });
 }

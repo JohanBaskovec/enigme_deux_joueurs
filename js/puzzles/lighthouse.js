@@ -117,7 +117,6 @@ export default {
       else if (seen) return; // the screen is gone
       const [on, len] = steps[idx];
       svg.classList.toggle('lit', on);
-      if (on) audio.beep(len * unit / 1000);
       idx = (idx + 1) % steps.length;
       timer = setTimeout(run, len * unit);
     };
