@@ -345,6 +345,8 @@ p { margin: 0.5em 0; }
 .chart-frame { fill: none; stroke: #3b322666; stroke-width: 0.6; stroke-dasharray: 2 1.5; }
 .chart-line { stroke: #3b7bd1; stroke-width: 0.7; }
 .chart .compass { fill: #c24d2c; font-size: 6px; }
+.compass-arrow { fill: #c24d2c; }
+.chart-landmark { fill: none; stroke: var(--paper-ink); stroke-width: 0.6; opacity: 0.7; }
 
 /* ---------- mechanism ---------- */
 

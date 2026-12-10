@@ -9,24 +9,24 @@ import { tr } from '../i18n.js';
 const T = {
   en: {
     solver: (k) => `Tap the ${k} stars that form the constellation your partner describes, then connect them.`,
-    guide: (k, rot) => `Your chart shows the constellation and where it sits in the sky. Help your partner find its ${k} stars among many others.${rot ? ' Careful: your chart is turned. The N shows which way is north on it.' : ''}`,
+    guide: (k, rot) => `Your chart shows the constellation and where it sits in the sky. Help your partner find its ${k} stars among many others.${rot ? ` Careful: your chart is ${['', 'turned a quarter turn clockwise: north is on the right', 'upside down: north is at the bottom', 'turned a quarter turn anticlockwise: north is on the left'][rot]}. Your partner's sky has north at the top.` : ''}`,
     wrong: 'The stars flicker, then fade. Not those.',
     count: (k) => `The constellation has ${k} stars.`,
     connect: 'Connect the stars',
     clear: 'Clear',
     chart: 'Star chart',
-    note: 'Bigger dots are brighter stars. The frame is the edge of the sky.',
+    note: 'Bigger dots are brighter stars. Hollow circles are a few other bright stars, to help you get your bearings. The frame is the edge of the sky.',
     north: 'N',
   },
   fr: {
     solver: (k) => `Touche les ${k} étoiles de la constellation que décrit ton partenaire, puis relie-les.`,
-    guide: (k, rot) => `Ta carte montre la constellation et sa place dans le ciel. Aide ton partenaire à retrouver ses ${k} étoiles parmi beaucoup d\'autres.${rot ? ' Attention : ta carte est tournée. Le N indique où est le nord.' : ''}`,
+    guide: (k, rot) => `Ta carte montre la constellation et sa place dans le ciel. Aide ton partenaire à retrouver ses ${k} étoiles parmi beaucoup d\'autres.${rot ? ` Attention : ta carte est ${['', 'tournée d\'un quart de tour vers la droite : le nord est à droite', 'à l\'envers : le nord est en bas', 'tournée d\'un quart de tour vers la gauche : le nord est à gauche'][rot]}. Dans le ciel de ton partenaire, le nord est en haut.` : ''}`,
     wrong: 'Les étoiles clignotent, puis s\'éteignent. Pas celles-là.',
     count: (k) => `La constellation compte ${k} étoiles.`,
     connect: 'Relier les étoiles',
     clear: 'Effacer',
     chart: 'Carte du ciel',
-    note: 'Les gros points sont les étoiles les plus brillantes. Le cadre est le bord du ciel.',
+    note: 'Les gros points sont les étoiles les plus brillantes. Les cercles vides sont quelques autres étoiles brillantes, pour te repérer. Le cadre est le bord du ciel.',
     north: 'N',
   },
 };
@@ -79,6 +79,16 @@ const answer = (d) => d.group;
 const check = (d, sel) => sel.length === d.group.length && [...sel].sort((a, b) => a - b).every((v, i) => v === d.group[i]);
 
 const R = [0, 1.3, 1.9, 2.7];
+
+// A few bright stars outside the constellation, shown on the chart as
+// landmarks: the biggest ones, the farthest from the constellation first.
+export function landmarks(d, count = 3) {
+  const near = (i) => Math.min(...d.group.map((g) => dist2(d.stars[i], d.stars[g])));
+  return range(d.stars.length)
+    .filter((i) => !d.group.includes(i))
+    .sort((a, b) => d.stars[b].size - d.stars[a].size || near(b) - near(a) || a - b)
+    .slice(0, count);
+}
 
 function rotate(p, r) {
   let { x, y } = p;
@@ -147,15 +157,14 @@ export default {
 
   renderGuide(d) {
     const pts = d.stars.map((p) => rotate(p, d.rot));
-    const north = rotate({ x: 50, y: 4.5 }, d.rot);
     return note(
       h('h3', {}, tr(T).chart),
       s('svg', { viewBox: '0 0 100 100', class: 'sky chart' },
         s('rect', { x: 1, y: 1, width: 98, height: 98, rx: 3, class: 'chart-frame' }),
-        s('text', {
-          x: north.x, y: north.y, class: 'compass', 'text-anchor': 'middle', 'dominant-baseline': 'middle',
-          transform: `rotate(${d.rot * 90} ${north.x} ${north.y})`,
-        }, 'N'),
+        s('g', { transform: `rotate(${d.rot * 90} 50 50)` },
+          s('text', { x: 50, y: 5, class: 'compass', 'text-anchor': 'middle', 'dominant-baseline': 'middle' }, 'N'),
+          s('path', { d: 'M50 8.6 L52.4 12.6 L47.6 12.6 Z', class: 'compass-arrow' })),
+        landmarks(d).map((i) => s('circle', { cx: pts[i].x, cy: pts[i].y, r: R[d.stars[i].size] + 0.3, class: 'chart-landmark' })),
         d.lines.map(([a, b]) => s('line', { x1: pts[a].x, y1: pts[a].y, x2: pts[b].x, y2: pts[b].y, class: 'chart-line' })),
         d.group.map((i) => s('circle', { cx: pts[i].x, cy: pts[i].y, r: R[d.stars[i].size] + 0.4, class: 'star' }))),
       h('p', { class: 'small' }, tr(T).note),
