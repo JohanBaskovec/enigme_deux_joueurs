@@ -21,10 +21,14 @@ import pipes from './pipes.js';
 import laser from './laser.js';
 import rover from './rover.js';
 import safe from './safe.js';
+import pans from './pans.js';
+import duet from './duet.js';
+import sink from './sink.js';
+import panels from './panels.js';
 
 export const PUZZLE_LIST = [
   glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues,
   clocks, balance, shelf, stencil, stones, folding, lighthouse,
-  pipes, laser, rover, safe,
+  pipes, laser, rover, safe, pans, duet, sink, panels,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

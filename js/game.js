@@ -5,7 +5,7 @@ import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 
 // Bump when generation changes: the lobby fingerprint then differs, so two
 // phones running different versions notice right away.
-export const VERSION = '7';
+export const VERSION = '8';
 
 export const LENGTHS = [5, 8, 12];
 
@@ -98,7 +98,10 @@ export function randomCode(lengthIndex, timeIndex = 0, houseLang = 'en', rand = 
 export function buildGame(code, { linked = false } = {}) {
   const seed = `echo:${VERSION}:${code}${linked ? ':link' : ''}`;
   const rng = new RNG(seed);
-  const types = PUZZLE_LIST.filter((p) => linked || !p.realtime).map((p) => p.id);
+  // Connected houses get the real-time rooms, which take the place of the
+  // offline puzzle they improve on (`replaces`).
+  const replaced = new Set(linked ? PUZZLE_LIST.filter((p) => p.realtime && p.replaces).map((p) => p.replaces) : []);
+  const types = PUZZLE_LIST.filter((p) => (linked ? !replaced.has(p.id) : !p.realtime)).map((p) => p.id);
   const length = codeLength(code);
   const houseLang = codeLang(code);
 

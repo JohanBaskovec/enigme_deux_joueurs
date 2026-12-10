@@ -10,12 +10,13 @@ so you can only get out by talking.
   (e.g. `FERN-527`); the other joins with it. The whole house is generated from that
   code, identically on both phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  20 kinds of puzzle, each with its own procedural generator and difficulty ramp.
+  24 kinds of puzzle (6 of them for connected phones), each with its own procedural generator and difficulty ramp.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
   *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3), and how many
   mistakes are allowed for the whole house (unlimited, or 0 to 5). A mistake is a wrong
-  answer, a sunk stone, a ghost catching the lantern or a wrong number on the safe; bumping
-  into walls is free. Connected phones share one pool; otherwise each phone counts its own.
+  answer, a hop onto an unsafe stone, a ghost catching the lantern, a wrong number on the
+  safe, a wrong release of the twin pans or a wrong throw of the lever panels; bumping into
+  walls, a stone sinking under you or a wrong chime in the duet are free. Connected phones share one pool; otherwise each phone counts its own.
   There's never a hard game over: if the clock or the lives run out you can keep playing
   without them. There's also a skip button if you're stuck.
 - **English and French.** Each phone picks its own language (auto-detected, with an
@@ -34,6 +35,13 @@ phones are linked: no internet, no server, no account. From then on:
 - **real-time rooms** join the house: *The night watch*, where one player drives a lantern
   through a dark maze and the other watches it live, dodging patrolling ghosts; and *The old
   safe*, where one player turns the dial and the other watches the stethoscope for the click;
+- four rooms are **rebuilt for two connected phones** and replace their offline versions:
+  *Twin pans* (the balance: each phone holds half the figurines and half the ledger, and
+  both release the scale together), *Chime duet* (the wind chimes: each player owns some
+  notes of the tune and you play it together, in time), *Sinking stones* (the stepping
+  stones: every stone sinks a few seconds after you land, and only the guide sees the
+  countdown) and *Twin lever panels* (the levers: each phone has half the levers and both
+  must hold their key to throw the switch);
 - starting another game from a connected phone builds it on both at once.
 
 How it works: the two QR codes carry a compact WebRTC offer and answer (about 150
@@ -116,6 +124,10 @@ force a language.
 | The crystal beam | A beam of light and a few mirrors to place | Where the hidden crystals are |
 | The night watch *(connected only, real time)* | A direction pad in total darkness | The maze, the lantern and the ghosts, live |
 | The old safe *(connected only, real time)* | A combination dial, but no sound | The stethoscope: a live trace where the right number goes click-click, and which way each tumbler turns |
+| Twin pans *(connected, replaces the balance)* | Half the figurines, half the ledger, the release lever | The other half of the figurines and of the ledger; both see the pans live |
+| Chime duet *(connected, replaces the wind chimes)* | Some of the chimes, and the tune on a staff | The other chimes, and who plays each note; wait too long and the tune fades |
+| Sinking stones *(connected, replaces the stepping stones)* | The pond of numbered, colored stones | The rule, and a live view where each stone counts down before it sinks |
+| Twin lever panels *(connected, replaces the levers)* | Half the levers, which lamps must glow, the wiring of the partner's levers, a key | The other half of the levers, the wiring of the solver's levers, the second key |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 
@@ -166,7 +178,8 @@ Create `js/puzzles/<name>.js` exporting an object with:
 
 Then add it to `js/puzzles/index.js`.
 
-Real-time puzzles set `realtime: true`: they only appear in connected houses and receive
+Real-time puzzles set `realtime: true`: they only appear in connected houses (add
+`replaces: '<id>'` to take the place of an offline puzzle there) and receive
 `ctx.link` (`send(data)`, `on(fn)`, `connected()`, `onStatus(fn)`) to stream state between
 the phones (let one phone, usually the solver's, run the simulation). If your change alters generation, bump `VERSION`
 in `js/game.js`.

@@ -39,7 +39,7 @@ const T = {
   },
 };
 
-const LAMPS = [
+export const LAMPS = [
   { shape: 'star', color: 'yellow' },
   { shape: 'moon', color: 'blue' },
   { shape: 'heart', color: 'pink' },
@@ -51,7 +51,7 @@ const LAMPS = [
 const popcount = (m) => m.toString(2).split('1').length - 1;
 
 /** Is the set of n bitmasks linearly independent over GF(2)? */
-function independent(masks) {
+export function independent(masks) {
   const basis = [];
   for (let m of masks) {
     for (const b of basis) m = Math.min(m, m ^ b);

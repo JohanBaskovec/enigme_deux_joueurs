@@ -902,3 +902,51 @@ p { margin: 0.5em 0; }
   white-space: nowrap;
 }
 .lives.urgent { border-color: var(--bad); }
+
+/* ---------- twin pans ---------- */
+
+.pans-scale { width: 100%; max-width: 380px; display: block; margin: 0 auto; }
+.pans-items { font-size: 12px; }
+.pans-label { font-size: 6.5px; fill: var(--muted); font-weight: 700; }
+.pans-peg { font-size: 9px; }
+.pans-status { min-height: 1.4em; margin: 0; text-align: center; color: var(--muted); }
+.figurine.theirs { opacity: 0.35; border-style: dashed; }
+.pans .note { margin-top: 14px; }
+
+/* ---------- chime duet ---------- */
+
+.duet-dots { display: flex; justify-content: center; gap: 8px; margin-top: 4px; }
+.duet-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--muted); }
+.duet-dot.cur { border-color: var(--accent); }
+.duet-dot.on { background: #ffd166; border-color: #ffd166; }
+.duet-fuse { height: 6px; margin: 8px auto 0; width: min(70vw, 260px); border-radius: 3px; background: #ffffff14; overflow: hidden; }
+.duet-fuse span { display: block; height: 100%; width: 0; background: #ffd166; }
+.duet-status { min-height: 1.4em; margin: 6px 0 0; text-align: center; color: var(--muted); }
+.duet-who { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.duet-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 10px; border: 1px solid #3b322644; font-weight: 600; }
+.duet-chip b { font-family: Georgia, serif; }
+.duet-chip.me { background: #3b3226; color: #f6efdc; }
+.duet .note { margin-top: 14px; }
+
+/* ---------- sinking stones ---------- */
+
+.sink-ring { fill: none; stroke: #ffd166; stroke-width: 1.6; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); pointer-events: none; }
+.stone.plain { cursor: default; }
+.stone.plain .stone-body { stroke: #0004; }
+.stone.wobble { animation: wobble 0.35s ease-in-out infinite alternate; }
+@keyframes wobble { from { opacity: 1; } to { opacity: 0.55; } }
+.sink-status { min-height: 1.4em; margin: 6px 0 0; text-align: center; color: var(--muted); }
+.sink-guide .note { margin-bottom: 14px; }
+.sink-guide h3 { margin-bottom: 6px; }
+
+/* ---------- twin lever panels ---------- */
+
+.panels h3 { margin: 14px 0 6px; font-size: 1rem; }
+.panels-lamps .lamp-slot.lit { opacity: 1; background: #ffe9a3; box-shadow: 0 0 14px #ffd16699; }
+.panels-lamps .lamp-slot.lit small { color: #6b4f00; }
+.lever.remote { opacity: 0.75; cursor: default; box-sizing: border-box; text-align: center; }
+.remote-row { background: #0002; outline: 1px dashed var(--line); }
+.panels-key { margin-top: 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.panels-key.held { background: #ffd166; box-shadow: 0 0 16px #ffd16688; }
+.panels-status { min-height: 1.4em; margin: 6px 0 0; text-align: center; color: var(--muted); }
+.panels .note { margin-top: 14px; }

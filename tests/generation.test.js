@@ -14,6 +14,8 @@ import { WORDS, _readings } from '../js/puzzles/cipher.js';
 import { hear } from '../js/puzzles/safe.js';
 import { _trace } from '../js/puzzles/laser.js';
 import { ghostCells } from '../js/puzzles/rover.js';
+import { splits } from '../js/puzzles/pans.js';
+import { step as duetStep } from '../js/puzzles/duet.js';
 import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
@@ -444,6 +446,65 @@ test('connected houses add the real-time rooms; others never have them', () => {
   let seen = 0;
   for (let i = 0; i < 40; i++) if (buildGame(`FERN-${110 + i * 12}`, { linked: true }).rooms.some((r) => PUZZLES[r.type].realtime)) seen++;
   assert.ok(seen > 10, `real-time rooms in ${seen} of 40 connected 12-room houses`);
+});
+
+test('connected houses swap the improved puzzles for their real-time versions', () => {
+  const swaps = PUZZLE_LIST.filter((p) => p.replaces);
+  assert.deepEqual(swaps.map((p) => p.replaces).sort(), ['balance', 'chimes', 'levers', 'stones']);
+  for (let i = 0; i < 60; i++) {
+    const code = `OWL-${101 + i * 12}`;
+    const plain = buildGame(code).rooms.map((r) => r.type);
+    const linked = buildGame(code, { linked: true }).rooms.map((r) => r.type);
+    for (const p of swaps) {
+      assert.ok(!plain.includes(p.id), `${p.id} needs a connection`);
+      assert.ok(!linked.includes(p.replaces), `${p.replaces} is replaced by ${p.id} when connected`);
+    }
+  }
+});
+
+test('twin pans: exactly one fair split, and each ledger leans on the other half', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.pans.generate(new RNG(`pa${i}`), level);
+    assert.equal(splits(d.row.map((f) => d.values[f])), 1);
+    const [a, b] = d.ledgers;
+    assert.equal(a.length + b.length, d.row.length);
+    for (const [mine, other] of [[a, b], [b, a]]) {
+      for (const e of mine) {
+        if (e.type === 'direct') assert.equal(e.v, d.values[e.a]);
+        else {
+          const ref = other.find((x) => x.a === e.b);
+          assert.ok(ref && ref.type === 'direct', 'relations point at a plain weight in the other half');
+          assert.equal(d.values[e.a], e.type === 'twice' ? 2 * d.values[e.b] : d.values[e.b] + e.k);
+        }
+      }
+      if (level > 0) assert.ok(mine.some((e) => e.type !== 'direct'));
+    }
+  }
+});
+
+test('chime duet: both players play, and a wrong note or player starts the tune over', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const d = PUZZLES.duet.generate(new RNG(`du${i}`), i % 3);
+    assert.ok(d.owners.filter((o) => o === 's').length >= 2 && d.owners.filter((o) => o === 'g').length >= 2);
+    const first = d.owners[0];
+    const other = first === 's' ? 'g' : 's';
+    assert.equal(duetStep(d, 0, first, d.melody[0]), 1);
+    assert.equal(duetStep(d, 0, other, d.melody[0]), 0, 'right note, wrong player');
+    assert.ok(!PUZZLES.duet.check(d, d.melody.map((pitch) => ({ who: first, pitch }))));
+  }
+});
+
+test('sinking stones and twin panels: solvable, and the panels need both players', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const s = PUZZLES.sink.generate(new RNG(`si${i}`), i % 3);
+    assert.ok(PUZZLES.sink.check(s, s.path) && s.sinkMs >= 5000);
+    const p = PUZZLES.panels.generate(new RNG(`pn${i}`), i % 3);
+    const m = PUZZLES.panels.answer(p);
+    const mine = (1 << p.half) - 1;
+    assert.ok(m & mine && m & ~mine, 'both halves pull a lever');
+    assert.equal(lampsFor(p, m), p.target);
+  }
 });
 
 const CHROME_OFFER = [
