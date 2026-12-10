@@ -14,7 +14,7 @@ const fold = (v) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toUpperCas
 const T = {
   en: {
     solver: (n) => `Your partner holds a card with holes in it. Laid on your grid, the holes show a ${n}-letter word, read row by row from the top left. Find out where the holes are.`,
-    guide: (rot) => `You hold a stencil card. Help your partner find the letters under its holes, row by row from the top left.${rot ? ' The card is drawn turned: it must be laid with the ★ in the top-left corner.' : ' Lay it with the ★ in the top-left corner.'}`,
+    guide: (rot) => `You hold a stencil card. Help your partner find the letters under its holes, row by row from the top left.${rot ? ` Careful: the card is drawn ${['', 'turned a quarter turn clockwise', 'upside down', 'turned a quarter turn anticlockwise'][rot]}. The ★ marks the corner that goes on the top left of your partner's grid: turn the card back in your head.` : ''}`,
     go: 'Say the word',
     wrong: 'Nothing happens.',
     card: 'Stencil card',
@@ -22,7 +22,7 @@ const T = {
   },
   fr: {
     solver: (n) => `Ton partenaire a une carte percée de trous. Posée sur ta grille, elle laisse voir un mot de ${n} lettres, à lire ligne par ligne depuis le coin en haut à gauche. Trouvez où sont les trous.`,
-    guide: (rot) => `Tu as une carte à trous. Aide ton partenaire à trouver les lettres sous les trous, ligne par ligne depuis le coin en haut à gauche.${rot ? ' La carte est dessinée tournée : il faut la poser avec l\'étoile ★ dans le coin en haut à gauche.' : ' Elle se pose avec l\'étoile ★ dans le coin en haut à gauche.'}`,
+    guide: (rot) => `Tu as une carte à trous. Aide ton partenaire à trouver les lettres sous les trous, ligne par ligne depuis le coin en haut à gauche.${rot ? ` Attention : la carte est dessinée ${['', 'tournée d\'un quart de tour vers la droite', 'à l\'envers', 'tournée d\'un quart de tour vers la gauche'][rot]}. L\'étoile ★ marque le coin qui va en haut à gauche de la grille de ton partenaire : retourne la carte dans ta tête.` : ''}`,
     go: 'Prononcer le mot',
     wrong: 'Il ne se passe rien.',
     card: 'Carte à trous',
@@ -119,7 +119,7 @@ export default {
       s('svg', { viewBox: `-8 -8 ${size + 16} ${size + 16}`, class: 'stencil-card' },
         s('rect', { x: -2, y: -2, width: size + 4, height: size + 4, rx: 2, class: 'stencil-board' }),
         cells,
-        s('text', { x: sx, y: sy, class: 'stencil-star', 'text-anchor': 'middle' }, '★')),
+        d.rot ? s('text', { x: sx, y: sy, class: 'stencil-star', 'text-anchor': 'middle' }, '★') : null),
       h('p', { class: 'small' }, L.hint(d.n)),
     );
   },
