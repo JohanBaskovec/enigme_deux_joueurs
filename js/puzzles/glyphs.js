@@ -131,6 +131,7 @@ export default {
             ctx.solve();
             return true;
           }
+          ctx.mistake();
           ctx.toast(tr(T).wrong);
           return false;
         },

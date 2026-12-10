@@ -178,6 +178,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(box);
         const wet = reach(d, mask);
         const bad = d.outlets.find((o) => !o.wet && wet.has(o.node)) || d.outlets.find((o) => o.wet && !wet.has(o.node));

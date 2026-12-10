@@ -181,6 +181,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(sheet);
         ctx.toast(selected.size === d.sheet.length ? L.wrong : L.count(d.sheet.length));
         cooldown(go, 3);

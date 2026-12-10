@@ -50,16 +50,30 @@ export function codeLang(code) {
   return CODE_WORDS_FR.includes(code.split('-')[0]) ? 'fr' : 'en';
 }
 
-// The house size and the time limit are hidden in the code's number
-// (number mod 12 = timeIndex * 3 + lengthIndex), so both phones always agree.
-const settingsIndex = (code) => Number(code.slice(-3)) % (LENGTHS.length * TIME_PER_ROOM.length);
+// Mistakes allowed for the whole house, shared by both players (null = unlimited).
+export const LIVES = [null, 0, 1, 2, 3, 4, 5];
+
+// The house size, the time limit and the mistakes allowed are hidden in the
+// code's number (number mod 84 = livesIndex * 12 + timeIndex * 3 + lengthIndex),
+// so both phones always agree.
+const SETTINGS = LENGTHS.length * TIME_PER_ROOM.length * LIVES.length;
+const settingsIndex = (code) => Number(code.slice(-3)) % SETTINGS;
 
 export function codeLength(code) {
   return LENGTHS[settingsIndex(code) % LENGTHS.length];
 }
 
 export function codeTimeIndex(code) {
-  return Math.floor(settingsIndex(code) / LENGTHS.length);
+  return Math.floor(settingsIndex(code) / LENGTHS.length) % TIME_PER_ROOM.length;
+}
+
+export function codeLivesIndex(code) {
+  return Math.floor(settingsIndex(code) / (LENGTHS.length * TIME_PER_ROOM.length));
+}
+
+/** Mistakes allowed for the whole house (null = unlimited). */
+export function codeLives(code) {
+  return LIVES[codeLivesIndex(code)];
 }
 
 /** Total time allowed for the house, in minutes (0 = no limit). */
@@ -67,13 +81,13 @@ export function codeMinutes(code) {
   return TIME_PER_ROOM[codeTimeIndex(code)] * codeLength(code);
 }
 
-export function randomCode(lengthIndex, timeIndex = 0, houseLang = 'en', rand = Math.random) {
+export function randomCode(lengthIndex, timeIndex = 0, houseLang = 'en', rand = Math.random, livesIndex = 0) {
   const words = CODE_WORDS[houseLang] || CODE_WORDS_EN;
   const word = words[Math.floor(rand() * words.length)];
-  const want = timeIndex * LENGTHS.length + lengthIndex;
+  const want = (livesIndex * TIME_PER_ROOM.length + timeIndex) * LENGTHS.length + lengthIndex;
   let num;
   do num = 100 + Math.floor(rand() * 900);
-  while (num % (LENGTHS.length * TIME_PER_ROOM.length) !== want);
+  while (num % SETTINGS !== want);
   return `${word}-${num}`;
 }
 
@@ -114,5 +128,5 @@ export function buildGame(code, { linked = false } = {}) {
 
   const fp = hashString(VERSION + JSON.stringify(rooms.map((r) => [r.type, r.data, r.solver, r.door])));
   const fingerprint = [0, 1, 2].map((i) => SIGNS[((fp >>> (i * 10)) & 1023) % SIGNS.length]);
-  return { code, linked, length, houseLang, minutes: codeMinutes(code), rooms, fingerprint };
+  return { code, linked, length, houseLang, minutes: codeMinutes(code), lives: codeLives(code), rooms, fingerprint };
 }

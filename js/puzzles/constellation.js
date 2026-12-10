@@ -146,6 +146,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(svg);
         ctx.toast(selected.size === d.group.length ? tr(T).wrong : tr(T).count(d.group.length));
         clear();

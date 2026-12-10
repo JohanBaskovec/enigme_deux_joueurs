@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildGame, normalizeCode, randomCode, codeLength, codeLang, codeTimeIndex, codeMinutes, CODE_WORDS_EN, CODE_WORDS_FR, LENGTHS, TIME_PER_ROOM,
+  buildGame, normalizeCode, randomCode, codeLength, codeLang, codeTimeIndex, codeMinutes, codeLives, LIVES, CODE_WORDS_EN, CODE_WORDS_FR, LENGTHS, TIME_PER_ROOM,
 } from '../js/game.js';
 import { PUZZLE_LIST, PUZZLES } from '../js/puzzles/index.js';
 import { RNG } from '../js/rng.js';
@@ -31,8 +31,10 @@ test('codes normalize and encode the house size', () => {
     const idx = i % 3;
     for (const l of ['en', 'fr']) {
       for (let ti = 0; ti < TIME_PER_ROOM.length; ti++) {
-        const code = randomCode(idx, ti, l, () => r.next());
+        const li = (i + ti) % LIVES.length;
+        const code = randomCode(idx, ti, l, () => r.next(), li);
         assert.equal(normalizeCode(code), code);
+        assert.equal(codeLives(code), LIVES[li]);
         assert.equal(codeLength(code), LENGTHS[idx]);
         assert.equal(codeTimeIndex(code), ti);
         assert.equal(codeMinutes(code), TIME_PER_ROOM[ti] * LENGTHS[idx]);
@@ -120,8 +122,12 @@ test('every text exists in both languages', () => {
       'createLinked', 'createLinkedNow', 'createLinkedSub', 'pairTitle', 'preparing', 'pairHost1', 'pairHost2', 'scanReply',
       'scanCode', 'scanHint', 'pairJoin', 'noCamera', 'useText', 'useTextHow', 'copy', 'copied', 'pasteInstead', 'pastePlaceholder', 'useCode', 'badQr', 'isReply', 'notReply', 'switchedJoin', 'connecting', 'connectFail',
       'tryAgain', 'playWithout', 'cancel', 'versionMismatch', 'linkOn', 'linkOff', 'linkLost', 'reconnect',
-      'reconnectShow', 'reconnectScan', 'reconnectText', 'doorLinked', 'connectedLobby', 'enterTogether', 'skipLinked']) {
+      'reconnectShow', 'reconnectScan', 'reconnectText', 'doorLinked', 'connectedLobby', 'enterTogether', 'skipLinked', 'livesTitle', 'livesOffLabel', 'livesOut', 'livesOutText', 'keepPlayingLives', 'endNoLives']) {
       assert.ok(typeof t(k) === 'string' && t(k).length > 2 && t(k) !== k, `${l}: ${k}`);
+    }
+    for (const n of LIVES) {
+      for (const txt of [t('livesDesc', n), t('livesLabel', n)]) assert.ok(txt.length > 5 && !/undefined|NaN/.test(txt), txt);
+      if (n != null) for (const txt of [t('livesLeft', n), t('tipLives', n, true), t('endLives', n, 5)]) assert.ok(!/undefined|NaN/.test(txt), txt);
     }
     assert.equal(t('help').length, 7);
   }

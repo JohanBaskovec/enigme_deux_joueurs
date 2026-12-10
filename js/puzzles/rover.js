@@ -206,6 +206,7 @@ export default {
     const afterChange = (ev) => {
       if (caught()) {
         audio.fail();
+        ctx.mistake();
         shake(lamp);
         pos = d.start;
         say(L.caught, true);

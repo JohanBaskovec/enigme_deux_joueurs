@@ -217,6 +217,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         tilt(w < d.target ? -12 : 12);
         shake(go);
         ctx.toast(w < d.target ? L.heavy : L.light);

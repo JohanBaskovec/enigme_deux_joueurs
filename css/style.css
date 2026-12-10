@@ -885,3 +885,20 @@ p { margin: 0.5em 0; }
 .safe-way { display: inline-block; padding: 1px 7px; border-radius: 8px; border: 1px solid #3b322633; }
 .safe-way.cur { background: #3b3226; color: #f6efdc; }
 .safe-way.done { opacity: 0.45; text-decoration: line-through; }
+
+/* ---------- lives ---------- */
+
+.lives-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.lives-pick .btn { margin: 0; padding-left: 0; padding-right: 0; font-weight: 800; font-size: 1.05rem; }
+.lives-opt.selected { border: 2px solid var(--accent); background: var(--panel); box-shadow: 0 0 0 3px #ffffff10; }
+.lives-desc { margin: 6px 0 14px; min-height: 2.6em; }
+.lives {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lives.urgent { border-color: var(--bad); }

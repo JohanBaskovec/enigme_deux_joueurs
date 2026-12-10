@@ -216,6 +216,7 @@ export default {
       }
       if (!isSafe(d.rule, d.stones[y * d.cols + x])) {
         audio.fail();
+        ctx.mistake();
         g.classList.remove('sink');
         void g.getBoundingClientRect();
         g.classList.add('sink');

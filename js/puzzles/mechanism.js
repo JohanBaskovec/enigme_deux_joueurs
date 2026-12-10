@@ -180,6 +180,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(svg);
         ctx.toast(tr(T).wrong);
         cooldown(pull, 3);

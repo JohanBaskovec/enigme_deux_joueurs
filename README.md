@@ -12,9 +12,12 @@ so you can only get out by talking.
 - **Randomly generated, always solvable.** Every code builds a different house from
   20 kinds of puzzle, each with its own procedural generator and difficulty ramp.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
-  *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3). There's never a
-  game over: if the clock runs out you can keep playing without it. There's also a skip
-  button if you're stuck.
+  *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3), and how many
+  mistakes are allowed for the whole house (unlimited, or 0 to 5). A mistake is a wrong
+  answer, a sunk stone, a ghost catching the lantern or a wrong number on the safe; bumping
+  into walls is free. Connected phones share one pool; otherwise each phone counts its own.
+  There's never a hard game over: if the clock or the lives run out you can keep playing
+  without them. There's also a skip button if you're stuck.
 - **English and French.** Each phone picks its own language (auto-detected, with an
   EN | FR switch on the title screen and in the menu). The two players can even use
   different languages in the same game.
@@ -61,7 +64,7 @@ For a local copy, `python3 -m http.server` in the repo and `http://localhost:800
 
 ## How a game works
 
-1. Phone A: **New game** → choose a length (5, 8 or 12 rooms) and a time limit →
+1. Phone A: **New game** → choose a length (5, 8 or 12 rooms), a time limit and the mistakes allowed →
    **Create the house** → read the code aloud
    (or send it as a link) → pick a lantern (🌙 Moon or ☀️ Sun).
 2. Phone B: **Join a game** → type the code → pick the other lantern.
@@ -74,7 +77,8 @@ For a local copy, `python3 -m http.server` in the repo and `http://localhost:800
 
 Progress is saved on each phone, so reloading or locking the screen is fine.
 
-The code also carries the settings: its number encodes the length and the time limit,
+The code also carries the settings: its number encodes the length, the time limit and the
+mistakes allowed (number mod 84),
 so the joining phone picks them up automatically. Each phone runs its own countdown
 from the moment you enter the house; they stay within a few seconds of each other.
 

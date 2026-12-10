@@ -172,6 +172,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(input);
         ctx.toast(tr(T).wrong);
         input.value = '';

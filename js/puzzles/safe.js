@@ -200,6 +200,7 @@ export default {
         t = 0;
         lastDir = 0;
         audio.fail();
+        ctx.mistake();
         shake(svg);
         status.textContent = L.reset;
         paint();

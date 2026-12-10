@@ -140,6 +140,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(map);
         ctx.toast(tr(T).wrong);
         cooldown(go, 2);

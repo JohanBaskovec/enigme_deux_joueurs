@@ -1,5 +1,5 @@
 import { h, shake } from './ui.js';
-import { buildGame, normalizeCode, randomCode, codeLength, codeMinutes, LENGTHS, TIME_PER_ROOM, ROLES, VERSION } from './game.js';
+import { buildGame, normalizeCode, randomCode, codeLength, codeMinutes, codeLives, LENGTHS, TIME_PER_ROOM, LIVES, ROLES, VERSION } from './game.js';
 import { startOffer, answerOffer, parsePayload } from './net.js';
 import { qrSvg, codeText, scanner } from './qr.js';
 import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
@@ -140,6 +140,7 @@ function helloMsg() {
     t: 'hello', v: VERSION, fp: gameKey(), room: state.room,
     elapsed: state.startedAt ? Date.now() - state.startedAt : null,
     timerOff: !!state.timerOff, finished: !!state.finishedAt,
+    mistakes: state.mistakes || null, livesOff: !!state.livesOff,
   };
 }
 
@@ -201,6 +202,7 @@ function onMessage(m) {
       state.startedAt = Date.now() - m.elapsed; // both clocks count from the earliest start
     }
     state.timerOff = state.timerOff || m.timerOff;
+    mergeMistakes(m.mistakes, m.livesOff);
     state.room = Math.max(state.room, m.room);
     if (m.finished && !state.finishedAt) {
       state.room = game.length;
@@ -220,6 +222,18 @@ function onMessage(m) {
     doorOpened(game.rooms[state.room], m.skipped, true);
   } else if (m.t === 'goto') {
     goTo(m.room, false);
+  } else if (m.t === 'mistake') {
+    mergeMistakes(m.mistakes, false);
+    saveState();
+    notifyLives();
+    checkLives();
+  } else if (m.t === 'livesOff' && !state.livesOff) {
+    state.livesOff = true;
+    saveState();
+    if (livesOverlay) {
+      closeOverlay();
+      roomScreen();
+    } else notifyLives();
   } else if (m.t === 'p' && m.room === state.room) {
     puzzleFns.forEach((fn) => fn(m.data));
   }
@@ -328,6 +342,8 @@ function joinScan(back = joinScreen, scanned = null) {
       startedAt,
       finishedAt: same ? state.finishedAt : null,
       timerOff: offer.timerOff || !!(same && state.timerOff),
+      mistakes: same ? state.mistakes : undefined,
+      livesOff: !!(same && state.livesOff),
       linked: true,
     };
     saveState();
@@ -413,35 +429,46 @@ function resume() {
   else lobby();
 }
 
-function createScreen(lengthIdx = 1, timeIdx = 0) {
-  rerender = () => createScreen(lengthIdx, timeIdx);
+function createScreen(lengthIdx = 1, timeIdx = 0, livesIdx = 0) {
+  rerender = () => createScreen(lengthIdx, timeIdx, livesIdx);
+  const again = (l, ti, li) => createScreen(l, ti, li);
   const group = (options, selected, pick) => h('div', { class: 'choices' }, options.map(([title, sub], i) => h('button', {
     class: `btn choice${i === selected ? ' selected' : ''}`,
     'aria-pressed': i === selected ? 'true' : 'false',
     onclick: () => pick(i),
   }, h('strong', {}, title), h('small', {}, sub))));
+  const lives = h('div', { class: 'lives-pick', role: 'group', 'aria-label': t('livesTitle') }, LIVES.map((n, i) => h('button', {
+    class: `btn lives-opt${i === livesIdx ? ' selected' : ''}`,
+    'aria-pressed': i === livesIdx ? 'true' : 'false',
+    'aria-label': t('livesDesc', n),
+    onclick: () => again(lengthIdx, timeIdx, i),
+  }, n == null ? '∞' : String(n))));
+  const code = () => randomCode(lengthIdx, timeIdx, lang(), Math.random, livesIdx);
   mount(h('main', { class: 'screen' },
     backBtn(home),
     h('h2', {}, t('newGame')),
     h('h3', {}, t('houseSize')),
     group(LENGTHS.map((n, i) => [`${t('sizes')[i]} · ${t('rooms', n)}`, t('durations')[i]]), lengthIdx,
-      (i) => createScreen(i, timeIdx)),
+      (i) => again(i, timeIdx, livesIdx)),
     h('h3', {}, t('timeLimit')),
     group(TIME_PER_ROOM.map((perRoom, i) => [t('timeNames')[i], t('timeDesc', perRoom * LENGTHS[lengthIdx])]), timeIdx,
-      (i) => createScreen(lengthIdx, i)),
+      (i) => again(lengthIdx, i, livesIdx)),
+    h('h3', {}, t('livesTitle')),
+    lives,
+    h('p', { class: 'small center lives-desc' }, t('livesDesc', LIVES[livesIdx])),
     h('button', {
       class: 'btn primary',
       // The house's content language follows the creator's language.
-      onclick: () => roleScreen(randomCode(lengthIdx, timeIdx, lang()), true),
+      onclick: () => roleScreen(code(), true),
     }, t('create')),
     h('button', {
       class: 'btn',
       onclick: () => {
-        newLinkedGame(randomCode(lengthIdx, timeIdx, lang()), 'moon');
+        newLinkedGame(code(), 'moon');
         if (connected()) { // already linked: start it on both phones at once
           send({ t: 'game', code: state.code, role: state.role });
           lobby();
-        } else pairHost(() => createScreen(lengthIdx, timeIdx));
+        } else pairHost(() => createScreen(lengthIdx, timeIdx, livesIdx));
       },
     }, connected() ? t('createLinkedNow') : t('createLinked')),
     h('p', { class: 'small center' }, t('createLinkedSub'))));
@@ -489,7 +516,7 @@ function roleScreen(code, isCreator) {
     backBtn(isCreator ? () => createScreen() : joinScreen),
     h('h2', {}, isCreator ? t('readCode') : t('code')),
     h('div', { class: 'big-code' }, code),
-    h('p', { class: 'center small' }, `${t('rooms', codeLength(code))} · ${t('limitLabel', codeMinutes(code))}`),
+    h('p', { class: 'center small' }, `${t('rooms', codeLength(code))} · ${t('limitLabel', codeMinutes(code))} · ${t('livesLabel', codeLives(code))}`),
     isCreator && navigator.share && h('button', {
       class: 'btn ghost',
       onclick: () => {
@@ -516,9 +543,10 @@ function lobby() {
       ? [h('p', { class: 'note linked-note' }, t('connectedLobby')), h('p', {}, rich(t('enterTogether')))]
       : [h('p', {}, t('checkSigns')), h('div', { class: 'signs' }, game.fingerprint.map((sg) => signTile(sg, 48))),
         state.linked && h('button', { class: 'btn ghost', onclick: reconnectMenu }, t('reconnect'))],
-    h('p', { class: 'center small' }, `${t('rooms', game.length)} · ${t('limitLabel', game.minutes)}`),
+    h('p', { class: 'center small' }, `${t('rooms', game.length)} · ${t('limitLabel', game.minutes)} · ${t('livesLabel', game.lives)}`),
     h('div', { class: 'note tips' }, h('p', {}, t('tip1')), h('p', {}, t('tip2')),
-      h('p', {}, game.minutes ? t('tip3Timed', game.minutes) : t('tip3'))),
+      h('p', {}, game.minutes ? t('tip3Timed', game.minutes) : t('tip3')),
+      game.lives != null && h('p', {}, t('tipLives', game.lives, !connected() && !state.linked))),
     h('button', {
       class: 'btn primary',
       onclick: () => {
@@ -581,6 +609,89 @@ function timeUp() {
     h('button', { class: 'btn ghost', onclick: () => { closeOverlay(); home(); } }, t('backToTitle')));
 }
 
+// ---------- lives (mistakes allowed) ----------
+
+// Each phone counts the mistakes made on it (state.mistakes[role]); connected
+// phones share their counts, so the pool is common to both players.
+const livesFns = new Set();
+const notifyLives = () => livesFns.forEach((fn) => fn());
+let livesOverlay = false;
+
+const mistakesMade = () => Object.values(state.mistakes || {}).reduce((a, b) => a + b, 0);
+
+/** Mistakes still allowed (negative once over), or null when they don't count. */
+function livesLeft() {
+  if (!game || game.lives == null || !state || state.livesOff) return null;
+  return game.lives - mistakesMade();
+}
+
+function mergeMistakes(theirs, livesOff) {
+  if (theirs) {
+    state.mistakes = state.mistakes || {};
+    for (const [role, n] of Object.entries(theirs)) state.mistakes[role] = Math.max(state.mistakes[role] || 0, n);
+  }
+  if (livesOff) state.livesOff = true;
+}
+
+function registerMistake() {
+  if (livesLeft() == null || state.finishedAt) return;
+  state.mistakes = state.mistakes || {};
+  state.mistakes[state.role] = (state.mistakes[state.role] || 0) + 1;
+  saveState();
+  send({ t: 'mistake', mistakes: state.mistakes });
+  notifyLives();
+  checkLives();
+}
+
+function checkLives() {
+  const left = livesLeft();
+  if (left == null || left >= 0 || livesOverlay || doorShowing || !state.startedAt) return;
+  livesOverlay = true;
+  audio.fail();
+  overlay(
+    h('div', { class: 'logo' }, '💔'),
+    h('h2', {}, t('livesOut')),
+    h('p', {}, t('livesOutText')),
+    h('button', {
+      class: 'btn primary',
+      onclick: () => {
+        state.livesOff = true;
+        saveState();
+        send({ t: 'livesOff' });
+        livesOverlay = false;
+        roomScreen();
+      },
+    }, t('keepPlayingLives')),
+    h('button', { class: 'btn ghost', onclick: () => { livesOverlay = false; closeOverlay(); home(); } }, t('backToTitle')));
+}
+
+/** ❤️ in the room header: mistakes still allowed. */
+function livesChip() {
+  if (!game || game.lives == null) return null;
+  const el = h('div', { class: 'lives', role: 'status' });
+  let last = null;
+  const paint = () => {
+    const left = livesLeft();
+    if (left == null) {
+      el.textContent = '💔';
+      el.setAttribute('aria-label', t('livesOffLabel'));
+      el.title = t('livesOffLabel');
+      return;
+    }
+    const n = Math.max(0, left);
+    el.textContent = `${n ? '❤️' : '🖤'} ${n}`;
+    el.classList.toggle('urgent', n === 0);
+    el.setAttribute('aria-label', t('livesLeft', n));
+    el.title = t('livesLeft', n);
+    if (last != null && n < last) shake(el);
+    last = n;
+  };
+  paint();
+  livesFns.add(paint);
+  onCleanup(() => livesFns.delete(paint));
+  return el;
+}
+
 function roomScreen() {
   doorShowing = false;
   rerender = roomScreen;
@@ -595,6 +706,7 @@ function roomScreen() {
   const [roomName, flavorText] = tr(P.flavor[room.flavor]);
   const ctx = {
     solve: () => doorOpened(room),
+    mistake: registerMistake,
     toast,
     onCleanup,
     reconnect: reconnectMenu,
@@ -626,6 +738,7 @@ function roomScreen() {
         h('h2', {}, roomName)),
       h('div', { class: 'head-right' },
         linkChip(),
+        livesChip(),
         timerChip(),
         h('button', { class: 'icon-btn', onclick: () => menu(room, isSolver), 'aria-label': t('menu') }, '⋯'))),
     progress,
@@ -711,6 +824,7 @@ function endScreen() {
       const spare = state.startedAt + game.minutes * 60000 - state.finishedAt;
       return state.timerOff || spare <= 0 ? t('endLate') : t('endSpare', fmtTime(spare));
     })()),
+    game.lives != null && h('p', { class: 'center' }, state.livesOff ? t('endNoLives') : t('endLives', mistakesMade(), game.lives)),
     h('p', { class: 'center' }, t('another')),
     h('button', { class: 'btn primary', onclick: () => { state = null; saveState(); createScreen(); } }, t('newGame')),
     h('button', { class: 'btn', onclick: () => { state = null; saveState(); joinScreen(); } }, t('joinGame')),
@@ -759,7 +873,7 @@ function devScreen() {
       },
       onStatus: () => () => {},
     });
-    const base = { solve: () => toast(t('solved')), toast, onCleanup: (fn) => devClean.push(fn) };
+    const base = { solve: () => toast(t('solved')), mistake: () => toast('(mistake)'), toast, onCleanup: (fn) => devClean.push(fn) };
     out.replaceChildren(
       h('section', {}, h('h3', {}, t('solverRole')), h('p', { class: 'small' }, P.solverHint(data)), P.renderSolver(data, { ...base, link: loop('solver', 'guide') })),
       h('section', {}, h('h3', {}, t('guideRole')), h('p', { class: 'small' }, P.guideHint(data)), P.renderGuide(data, { ...base, link: loop('guide', 'solver') })),

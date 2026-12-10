@@ -221,6 +221,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(svg);
         const lit = trace(d, mirrors).cells;
         ctx.toast(L.lit(d.gems.filter((g) => lit.includes(g)).length, d.gems.length));

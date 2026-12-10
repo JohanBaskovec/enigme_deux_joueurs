@@ -86,6 +86,7 @@ export default {
           return;
         }
         audio.fail();
+        ctx.mistake();
         shake(input);
         ctx.toast(L.wrong);
         input.value = '';
