@@ -11,7 +11,7 @@ import { glyphDistance } from '../js/puzzles/glyphs.js';
 import { lampsFor } from '../js/puzzles/levers.js';
 import { clueText } from '../js/puzzles/clues.js';
 import { WORDS, _readings } from '../js/puzzles/cipher.js';
-import { _countSolutions, _peers } from '../js/puzzles/mosaic.js';
+import { hear } from '../js/puzzles/safe.js';
 import { _trace } from '../js/puzzles/laser.js';
 import { ghostCells } from '../js/puzzles/rover.js';
 import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
@@ -366,17 +366,22 @@ test('waterworks: solvable, but not by opening everything or by luck', () => {
   }
 });
 
-test('mosaic: the two halves together give exactly one mosaic, neither alone does', () => {
-  for (let i = 0; i < 60; i++) {
-    const d = PUZZLES.mosaic.generate(new RNG(`mo${i}`), i % 3);
-    const P = _peers(d.n);
-    // The solution is a valid mosaic.
-    d.solution.forEach((v, k) => assert.ok(P[k].every((j) => d.solution[j] !== v)));
-    const only = (cells) => d.solution.map((v, k) => (cells.includes(k) ? v : -1));
-    assert.equal(_countSolutions(only([...d.mine, ...d.theirs]), d.n, P), 1);
-    assert.ok(_countSolutions(only(d.mine), d.n, P) > 1, 'solver alone is not enough');
-    assert.ok(_countSolutions(only(d.theirs), d.n, P) > 1, 'guide alone is not enough');
-    assert.equal(d.mine.filter((c) => d.theirs.includes(c)).length, 0);
+test('old safe: only the right number, turning the right way, goes click-click', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const d = PUZZLES.safe.generate(new RNG(`sa${i}`), i % 3);
+    d.gates.forEach((g, t) => {
+      const gates = [];
+      const thuds = [];
+      for (let v = 0; v < 40; v++) {
+        if (hear(d, t, v, d.dirs[t]) === 'gate') gates.push(v);
+        if (hear(d, t, v, d.dirs[t]) === 'thud') thuds.push(v);
+        assert.equal(hear(d, t, v, -d.dirs[t]), 'quiet', 'silent the wrong way');
+      }
+      assert.deepEqual(gates, [g]);
+      assert.equal(thuds.length, d.decoys[t].length, 'every false number thuds');
+    });
+    assert.ok(!PUZZLES.safe.check(d, PUZZLES.safe.answer(d).map((x) => ({ ...x, dir: -x.dir }))));
+    assert.ok(!d.dirs.every((x) => x === d.dirs[0]), 'not every tumbler turns the same way');
   }
 });
 

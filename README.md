@@ -28,8 +28,9 @@ phones are linked: no internet, no server, no account. From then on:
 - rooms follow each other on both phones (no door signs to match), and either phone can
   skip a room for both;
 - the two timers stay in step;
-- a **real-time room** joins the house: *The night watch*, where one player drives a lantern
-  through a dark maze and the other watches it live, dodging patrolling ghosts;
+- **real-time rooms** join the house: *The night watch*, where one player drives a lantern
+  through a dark maze and the other watches it live, dodging patrolling ghosts; and *The old
+  safe*, where one player turns the dial and the other watches the stethoscope for the click;
 - starting another game from a connected phone builds it on both at once.
 
 How it works: the two QR codes carry a compact WebRTC offer and answer (about 150
@@ -108,9 +109,9 @@ force a language.
 | Folded paper | A folded paper with holes punched through it; a blank sheet to punch | How it was folded (1 to 3 folds) |
 | The lighthouse | A lamp flashing a word in short and long flashes | The lighthouse's code book (different in every house) |
 | The waterworks | Valves, and which outlets need water / must stay dry | The map of the pipes under the floor |
-| The mosaic | A picture sudoku with half of the given tiles | The other half of the tiles (neither half is enough alone) |
 | The crystal beam | A beam of light and a few mirrors to place | Where the hidden crystals are |
 | The night watch *(connected only, real time)* | A direction pad in total darkness | The maze, the lantern and the ghosts, live |
+| The old safe *(connected only, real time)* | A combination dial, but no sound | The stethoscope: a live trace where the right number goes click-click, and which way each tumbler turns |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 
