@@ -5,6 +5,26 @@ import { note, cooldown } from '../widgets.js';
 import { shapeSvg } from '../art.js';
 import * as audio from '../audio.js';
 import { range } from '../rng.js';
+import { tr, colorName, shapeName, shapeGender } from '../i18n.js';
+
+const T = {
+  en: {
+    solver: (n) => `Your partner sees almost the same pattern. ${n} squares are different. Compare row by row, mark them, then check.`,
+    guide: (n) => `Your partner sees almost the same pattern. ${n} squares are different. Compare row by row; your partner marks them.`,
+    count: (n) => `Mark exactly ${n} squares.`,
+    wrong: 'Not quite. Keep comparing!',
+    go: 'These are different!',
+    yours: 'Your pattern',
+  },
+  fr: {
+    solver: (n) => `Ton partenaire voit presque le même motif. ${n} cases sont différentes. Comparez ligne par ligne, marque-les, puis vérifie.`,
+    guide: (n) => `Ton partenaire voit presque le même motif. ${n} cases sont différentes. Comparez ligne par ligne ; c'est ton partenaire qui les marque.`,
+    count: (n) => `Marque exactement ${n} cases.`,
+    wrong: 'Pas tout à fait. Continuez à comparer !',
+    go: 'Ces cases sont différentes !',
+    yours: 'Ton motif',
+  },
+};
 
 const SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'diamond'];
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple'];
@@ -34,7 +54,7 @@ function gridEl(d, items, onTap) {
     range(d.cols).forEach((c) => {
       const i = r * d.cols + c;
       const [sh, co] = items[i];
-      const cell = h(onTap ? 'button' : 'div', { class: 'spot-cell', title: `${cap(COLORS[co])} ${SHAPES[sh]}` },
+      const cell = h(onTap ? 'button' : 'div', { class: 'spot-cell', title: `${cap(shapeName(SHAPES[sh]))} ${colorName(COLORS[co], shapeGender(SHAPES[sh]))}` },
         shapeSvg(SHAPES[sh], COLORS[co], { size: 34 }));
       if (onTap) cell.addEventListener('click', () => onTap(i, cell));
       wrap.append(cell);
@@ -47,15 +67,18 @@ export default {
   id: 'spot',
   name: 'Spot the difference',
   flavor: [
-    { room: 'The Tile Hall', text: 'The floor tiles on both sides of the wall were meant to match. They don\'t, quite.' },
-    { room: 'The Quilt Room', text: 'Two quilts, stitched by twins. Grandma swore they were identical.' },
-    { room: 'The Mosaic Bath', text: 'An old mosaic, and its "perfect copy" on the other side of the house.' },
+    { en: ['The Tile Hall', 'The floor tiles on both sides of the wall were meant to match. They don\'t, quite.'],
+      fr: ['Le Hall carrelé', 'Le carrelage des deux côtés du mur devait être identique. Pas tout à fait.'] },
+    { en: ['The Quilt Room', 'Two quilts, stitched by twins. Grandma swore they were identical.'],
+      fr: ['La Pièce aux édredons', 'Deux édredons cousus par des jumelles. Grand-mère jurait qu\'ils étaient identiques.'] },
+    { en: ['The Mosaic Bath', 'An old mosaic, and its "perfect copy" on the other side of the house.'],
+      fr: ['Les Bains en mosaïque', 'Une vieille mosaïque, et sa « copie parfaite » de l\'autre côté de la maison.'] },
   ],
   generate,
   answer,
   check,
-  solverHint: (d) => `Your partner sees almost the same pattern. ${d.diffs.length} squares are different. Compare row by row, mark them, then check.`,
-  guideHint: (d) => `Your partner sees almost the same pattern. ${d.diffs.length} squares are different. Compare row by row; your partner marks them.`,
+  solverHint: (d) => tr(T).solver(d.diffs.length),
+  guideHint: (d) => tr(T).guide(d.diffs.length),
 
   renderSolver(d, ctx) {
     const marks = new Set();
@@ -77,14 +100,14 @@ export default {
         }
         audio.fail();
         shake(grid);
-        ctx.toast(marks.size !== d.diffs.length ? `Mark exactly ${d.diffs.length} squares.` : 'Not quite. Keep comparing!');
+        ctx.toast(marks.size !== d.diffs.length ? tr(T).count(d.diffs.length) : tr(T).wrong);
         cooldown(go, 2);
       },
-    }, 'These are different!');
+    }, tr(T).go);
     return h('div', { class: 'puzzle spot' }, grid, go);
   },
 
   renderGuide(d) {
-    return note(h('h3', {}, 'Your pattern'), gridEl(d, d.b, null));
+    return note(h('h3', {}, tr(T).yours), gridEl(d, d.b, null));
   },
 };

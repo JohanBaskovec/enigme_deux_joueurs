@@ -1,6 +1,7 @@
 // Reusable UI pieces for puzzles.
 import { h, shake } from './ui.js';
 import * as audio from './audio.js';
+import { t } from './i18n.js';
 
 /**
  * Temporarily disable a button (gentle anti-brute-force after a wrong try).
@@ -26,7 +27,7 @@ export function cooldown(btn, seconds) {
 /**
  * Numeric keypad. onSubmit(value) returns true when correct.
  */
-export function keypad({ length, onSubmit, penalty = 2, okLabel = 'Open' }) {
+export function keypad({ length, onSubmit, penalty = 2, okLabel = t('open') }) {
   let value = '';
   let locked = false;
   const slots = h('div', { class: 'code-slots' });

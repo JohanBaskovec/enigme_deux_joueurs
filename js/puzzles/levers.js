@@ -1,11 +1,43 @@
 // Lever wiring: the solver knows which lamps must glow and has the levers;
 // the guide knows which lamps each lever is wired to. Each lever FLIPS its
 // lamps, so the puzzle is a tiny XOR system with exactly one solution.
-import { h, cap, shake } from '../ui.js';
+import { h, shake } from '../ui.js';
 import { note, cooldown } from '../widgets.js';
 import { shapeSvg } from '../art.js';
 import * as audio from '../audio.js';
 import { range } from '../rng.js';
+import { tr, shapeName } from '../i18n.js';
+
+const T = {
+  en: {
+    lamp: (shape) => `${shape.charAt(0).toUpperCase()}${shape.slice(1)} lamp`,
+    solver: 'Some lamps must glow and the others must stay dark. Your partner knows how the levers are wired. Set the levers, then throw the main switch.',
+    guide: 'You have the wiring diagram. Pulling a lever flips its lamps: off ones turn on, on ones turn off. Ask your partner which lamps must glow, then work out the levers together.',
+    must: 'must glow',
+    dark: 'stay dark',
+    tap: 'Tap a lever to pull it down (tap again to push it back up).',
+    wrong: 'Sparks fly… the lamps don\'t match. The switch needs to cool down.',
+    go: 'Throw the main switch',
+    diagram: 'Wiring diagram',
+    lever: (i) => `Lever ${i}`,
+    flips: '→ flips',
+    note: 'All lamps start dark. A lamp flipped by two pulled levers ends up dark again.',
+  },
+  fr: {
+    lamp: (shape) => `Lampe ${shape}`,
+    solver: 'Certaines lampes doivent briller et les autres rester éteintes. Ton partenaire sait comment les leviers sont câblés. Règle les leviers, puis abaisse l\'interrupteur général.',
+    guide: 'Tu as le schéma de câblage. Tirer un levier inverse ses lampes : les éteintes s\'allument, les allumées s\'éteignent. Demande à ton partenaire quelles lampes doivent briller, puis trouvez les leviers ensemble.',
+    must: 'doit briller',
+    dark: 'éteinte',
+    tap: 'Touche un levier pour l\'abaisser (touche encore pour le relever).',
+    wrong: 'Des étincelles… les lampes ne correspondent pas. L\'interrupteur doit refroidir.',
+    go: 'Abaisser l\'interrupteur général',
+    diagram: 'Schéma de câblage',
+    lever: (i) => `Levier ${i}`,
+    flips: '→ inverse',
+    note: 'Toutes les lampes sont éteintes au départ. Une lampe inversée par deux leviers tirés se retrouve éteinte.',
+  },
+};
 
 const LAMPS = [
   { shape: 'star', color: 'yellow' },
@@ -62,29 +94,32 @@ function answer(d) {
 
 const check = (d, mask) => lampsFor(d, mask) === d.target;
 
-const lampName = (i) => `${cap(LAMPS[i].shape)} lamp`;
+const lampName = (i) => tr(T).lamp(shapeName(LAMPS[i].shape));
 const lampIcon = (i, size = 30) => shapeSvg(LAMPS[i].shape, LAMPS[i].color, { size });
 
 export default {
   id: 'levers',
   name: 'Lever wiring',
   flavor: [
-    { room: 'The Lamp Room', text: 'A row of odd-shaped lamps, a row of levers, and a heavy main switch.' },
-    { room: 'The Greenhouse', text: 'Grow-lamps hang over sleeping plants. The door is wired to the lights.' },
-    { room: 'The Theatre', text: 'An empty stage. The lighting desk controls the trapdoor out.' },
+    { en: ['The Lamp Room', 'A row of odd-shaped lamps, a row of levers, and a heavy main switch.'],
+      fr: ['La Salle des lampes', 'Une rangée de lampes aux formes bizarres, une rangée de leviers et un lourd interrupteur général.'] },
+    { en: ['The Greenhouse', 'Grow-lamps hang over sleeping plants. The door is wired to the lights.'],
+      fr: ['La Serre', 'Des lampes de culture pendent au-dessus des plantes endormies. La porte est reliée aux lumières.'] },
+    { en: ['The Theatre', 'An empty stage. The lighting desk controls the trapdoor out.'],
+      fr: ['Le Théâtre', 'Une scène vide. La console d\'éclairage commande la trappe de sortie.'] },
   ],
   generate,
   answer,
   check,
-  solverHint: () => 'Some lamps must glow and the others must stay dark. Your partner knows how the levers are wired. Set the levers, then throw the main switch.',
-  guideHint: () => 'You have the wiring diagram. Pulling a lever flips its lamps: off ones turn on, on ones turn off. Ask your partner which lamps must glow, then work out the levers together.',
+  solverHint: () => tr(T).solver,
+  guideHint: () => tr(T).guide,
 
   renderSolver(d, ctx) {
     let mask = 0;
     const lamps = h('div', { class: 'lamp-row' }, range(d.n).map((i) => {
       const on = (d.target >> i) & 1;
       return h('div', { class: `lamp-slot ${on ? 'must' : ''}` }, lampIcon(i, 36),
-        h('small', {}, on ? 'must glow' : 'stay dark'));
+        h('small', {}, on ? tr(T).must : tr(T).dark));
     }));
     const levers = range(d.n).map((i) => {
       const b = h('button', { class: 'lever' }, h('span', { class: 'lever-handle' }), h('small', {}, String(i + 1)));
@@ -106,24 +141,24 @@ export default {
         }
         audio.fail();
         shake(box);
-        ctx.toast('Sparks fly… the lamps don\'t match. The switch needs to cool down.');
+        ctx.toast(tr(T).wrong);
         cooldown(go, 3);
       },
-    }, 'Throw the main switch');
+    }, tr(T).go);
     return h('div', { class: 'puzzle levers' }, lamps,
-      h('p', { class: 'small center' }, 'Tap a lever to pull it down (tap again to push it back up).'),
+      h('p', { class: 'small center' }, tr(T).tap),
       box, go);
   },
 
   renderGuide(d) {
     return note(
-      h('h3', {}, 'Wiring diagram'),
+      h('h3', {}, tr(T).diagram),
       h('div', { class: 'wiring' }, range(d.n).map((i) => h('div', { class: 'wire-row' },
-        h('span', { class: 'wire-lever' }, `Lever ${i + 1}`),
-        h('span', { class: 'wire-arrow' }, '→ flips'),
+        h('span', { class: 'wire-lever' }, tr(T).lever(i + 1)),
+        h('span', { class: 'wire-arrow' }, tr(T).flips),
         h('span', { class: 'wire-lamps' }, range(d.n).filter((l) => (d.wiring[i] >> l) & 1)
           .map((l) => h('span', { class: 'wire-lamp' }, lampIcon(l, 24), lampName(l))))))),
-      h('p', { class: 'small' }, 'All lamps start dark. A lamp flipped by two pulled levers ends up dark again.'),
+      h('p', { class: 'small' }, tr(T).note),
     );
   },
 };

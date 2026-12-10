@@ -3,6 +3,28 @@
 import { h, s, shake } from '../ui.js';
 import { note } from '../widgets.js';
 import * as audio from '../audio.js';
+import { tr } from '../i18n.js';
+
+const T = {
+  en: {
+    solver: (reset) => `You can't see the walls. Your partner can. Ask them which way to go, one step at a time.${reset ? ' Bumping into a wall sends you back to the start.' : ''} You start on the ring.`,
+    guide: 'You have the map of the walls. Your partner starts on the ring and must reach the door ★. You can\'t see where they are, so keep track together.',
+    outer: 'That\'s the outer wall.',
+    bonkReset: 'Bonk! A wall. You stumble back to the start.',
+    bonk: 'Bonk! A wall.',
+    map: 'Map of the walls',
+    sameWay: 'Both of you see the grid the same way up.',
+  },
+  fr: {
+    solver: (reset) => `Tu ne vois pas les murs, ton partenaire si. Demande-lui par où aller, une case à la fois.${reset ? ' Si tu te cognes contre un mur, tu reviens au départ.' : ''} Tu pars de l\'anneau.`,
+    guide: 'Tu as le plan des murs. Ton partenaire part de l\'anneau et doit atteindre la porte ★. Tu ne vois pas où il se trouve : suivez sa position ensemble.',
+    outer: 'C\'est le mur d\'enceinte.',
+    bonkReset: 'Bonk ! Un mur. Tu reviens au départ en titubant.',
+    bonk: 'Bonk ! Un mur.',
+    map: 'Plan des murs',
+    sameWay: 'Vous voyez tous les deux la grille dans le même sens.',
+  },
+};
 
 const DIRS = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const DIR_KEYS = ['N', 'E', 'S', 'W'];
@@ -164,15 +186,18 @@ export default {
   id: 'maze',
   name: 'Dark maze',
   flavor: [
-    { room: 'The Hedge Maze', text: 'Fog has rolled over the garden maze. You can barely see your own feet.' },
-    { room: 'The Cellar', text: 'The cellar lamp went out. Somewhere in the dark there is a door.' },
-    { room: 'The Mirror Hall', text: 'Mirrors everywhere. Which way is a corridor and which is a reflection?' },
+    { en: ['The Hedge Maze', 'Fog has rolled over the garden maze. You can barely see your own feet.'],
+      fr: ['Le Labyrinthe de haies', 'Le brouillard a envahi le labyrinthe du jardin. Tu vois à peine tes pieds.'] },
+    { en: ['The Cellar', 'The cellar lamp went out. Somewhere in the dark there is a door.'],
+      fr: ['La Cave', 'La lampe de la cave s\'est éteinte. Quelque part dans le noir, il y a une porte.'] },
+    { en: ['The Mirror Hall', 'Mirrors everywhere. Which way is a corridor and which is a reflection?'],
+      fr: ['La Galerie des glaces', 'Des miroirs partout. Lequel est un couloir, lequel est un reflet ?'] },
   ],
   generate,
   answer,
   check,
-  solverHint: (d) => `You can't see the walls. Your partner can. Ask them which way to go, one step at a time.${d.resetOnBump ? ' Bumping into a wall sends you back to the start.' : ''} You start on the ring.`,
-  guideHint: () => 'You have the map of the walls. Your partner starts on the ring and must reach the door ★. You can\'t see where they are, so keep track together.',
+  solverHint: (d) => tr(T).solver(d.resetOnBump),
+  guideHint: () => tr(T).guide,
 
   renderSolver(d, ctx) {
     let pos = [...d.start];
@@ -195,11 +220,11 @@ export default {
         const edge = nx < 0 || ny < 0 || nx >= d.n || ny >= d.n;
         audio.fail();
         shake(svg);
-        if (edge) ctx.toast('That\'s the outer wall.');
+        if (edge) ctx.toast(tr(T).outer);
         else if (d.resetOnBump) {
           pos = [...d.start];
-          ctx.toast('Bonk! A wall. You stumble back to the start.');
-        } else ctx.toast('Bonk! A wall.');
+          ctx.toast(tr(T).bonkReset);
+        } else ctx.toast(tr(T).bonk);
         place();
         return;
       }
@@ -256,14 +281,14 @@ export default {
     const ex = d.exit[0] * C + C / 2;
     const ey = d.exit[1] * C + C / 2;
     return note(
-      h('h3', {}, 'Map of the walls'),
+      h('h3', {}, tr(T).map),
       board(d, [
         s('rect', { x: 0, y: 0, width: size, height: size, class: 'maze-border' }),
         walls,
         startMark(d),
         s('text', { x: ex, y: ey + 2.6, class: 'maze-exit', 'text-anchor': 'middle' }, '★'),
       ]),
-      h('p', { class: 'small' }, 'Both of you see the grid the same way up.'),
+      h('p', { class: 'small' }, tr(T).sameWay),
     );
   },
 };

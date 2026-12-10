@@ -4,6 +4,32 @@ import { h, s, shake } from '../ui.js';
 import { note, cooldown } from '../widgets.js';
 import * as audio from '../audio.js';
 import { range } from '../rng.js';
+import { tr } from '../i18n.js';
+
+const T = {
+  en: {
+    solver: (k) => `Tap the ${k} stars that form the constellation your partner describes, then connect them.`,
+    guide: (k, rot) => `Your chart shows the constellation and where it sits in the sky. Help your partner find its ${k} stars among many others.${rot ? ' Careful: your chart is turned. The N shows which way is north on it.' : ''}`,
+    wrong: 'The stars flicker, then fade. Not those.',
+    count: (k) => `The constellation has ${k} stars.`,
+    connect: 'Connect the stars',
+    clear: 'Clear',
+    chart: 'Star chart',
+    note: 'Bigger dots are brighter stars. The frame is the edge of the sky.',
+    north: 'N',
+  },
+  fr: {
+    solver: (k) => `Touche les ${k} étoiles de la constellation que décrit ton partenaire, puis relie-les.`,
+    guide: (k, rot) => `Ta carte montre la constellation et sa place dans le ciel. Aide ton partenaire à retrouver ses ${k} étoiles parmi beaucoup d\'autres.${rot ? ' Attention : ta carte est tournée. Le N indique où est le nord.' : ''}`,
+    wrong: 'Les étoiles clignotent, puis s\'éteignent. Pas celles-là.',
+    count: (k) => `La constellation compte ${k} étoiles.`,
+    connect: 'Relier les étoiles',
+    clear: 'Effacer',
+    chart: 'Carte du ciel',
+    note: 'Les gros points sont les étoiles les plus brillantes. Le cadre est le bord du ciel.',
+    north: 'N',
+  },
+};
 
 const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 
@@ -64,15 +90,18 @@ export default {
   id: 'constellation',
   name: 'Constellation',
   flavor: [
-    { room: 'The Observatory', text: 'The dome slides open. A brass telescope points at a sky crowded with stars.' },
-    { room: 'The Planetarium', text: 'A painted ceiling of stars. Some of them look like they could be pressed…' },
-    { room: 'The Rooftop', text: 'A clear night on the roof. The lock on the hatch is shaped like a star map.' },
+    { en: ['The Observatory', 'The dome slides open. A brass telescope points at a sky crowded with stars.'],
+      fr: ['L\'Observatoire', 'La coupole s\'ouvre. Une lunette en laiton pointe vers un ciel constellé d\'étoiles.'] },
+    { en: ['The Planetarium', 'A painted ceiling of stars. Some of them look like they could be pressed…'],
+      fr: ['Le Planétarium', 'Un plafond peint d\'étoiles. Certaines ont l\'air de pouvoir être enfoncées…'] },
+    { en: ['The Rooftop', 'A clear night on the roof. The lock on the hatch is shaped like a star map.'],
+      fr: ['Le Toit', 'Une nuit claire sur le toit. La serrure de la trappe a la forme d\'une carte du ciel.'] },
   ],
   generate,
   answer,
   check,
-  solverHint: (d) => `Tap the ${d.group.length} stars that form the constellation your partner describes, then connect them.`,
-  guideHint: (d) => `Your chart shows the constellation and where it sits in the sky. Help your partner find its ${d.group.length} stars among many others.${d.rot ? ' Careful: your chart is turned. The N shows which way is north on it.' : ''}`,
+  solverHint: (d) => tr(T).solver(d.group.length),
+  guideHint: (d) => tr(T).guide(d.group.length, d.rot),
 
   renderSolver(d, ctx) {
     const selected = new Set();
@@ -107,20 +136,20 @@ export default {
         }
         audio.fail();
         shake(svg);
-        ctx.toast(selected.size === d.group.length ? 'The stars flicker, then fade. Not those.' : `The constellation has ${d.group.length} stars.`);
+        ctx.toast(selected.size === d.group.length ? tr(T).wrong : tr(T).count(d.group.length));
         clear();
         cooldown(go, 2);
       },
-    }, 'Connect the stars');
+    }, tr(T).connect);
     return h('div', { class: 'puzzle constellation' }, svg,
-      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: clear }, 'Clear'), go));
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: clear }, tr(T).clear), go));
   },
 
   renderGuide(d) {
     const pts = d.stars.map((p) => rotate(p, d.rot));
     const north = rotate({ x: 50, y: 4.5 }, d.rot);
     return note(
-      h('h3', {}, 'Star chart'),
+      h('h3', {}, tr(T).chart),
       s('svg', { viewBox: '0 0 100 100', class: 'sky chart' },
         s('rect', { x: 1, y: 1, width: 98, height: 98, rx: 3, class: 'chart-frame' }),
         s('text', {
@@ -129,7 +158,7 @@ export default {
         }, 'N'),
         d.lines.map(([a, b]) => s('line', { x1: pts[a].x, y1: pts[a].y, x2: pts[b].x, y2: pts[b].y, class: 'chart-line' })),
         d.group.map((i) => s('circle', { cx: pts[i].x, cy: pts[i].y, r: R[d.stars[i].size] + 0.4, class: 'star' }))),
-      h('p', { class: 'small' }, 'Bigger dots are brighter stars. The frame is the edge of the sky.'),
+      h('p', { class: 'small' }, tr(T).note),
     );
   },
 };

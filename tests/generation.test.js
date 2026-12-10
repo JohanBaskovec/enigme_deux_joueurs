@@ -2,12 +2,16 @@
 // solvable, unique where it must be, and identical across two builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGame, normalizeCode, randomCode, codeLength, CODE_WORDS, LENGTHS } from '../js/game.js';
+import { buildGame, normalizeCode, randomCode, codeLength, codeLang, CODE_WORDS_EN, CODE_WORDS_FR, LENGTHS } from '../js/game.js';
 import { PUZZLE_LIST, PUZZLES } from '../js/puzzles/index.js';
 import { RNG } from '../js/rng.js';
 import { glyphDistance } from '../js/puzzles/glyphs.js';
 import { lampsFor } from '../js/puzzles/levers.js';
 import { clueText } from '../js/puzzles/clues.js';
+import { WORDS } from '../js/puzzles/cipher.js';
+import { setLang, signName, t } from '../js/i18n.js';
+
+const CODE_WORDS = CODE_WORDS_EN;
 
 const SEEDS = 150;
 
@@ -19,11 +23,85 @@ test('codes normalize and encode the house size', () => {
   let r = new RNG(1);
   for (let i = 0; i < 200; i++) {
     const idx = i % 3;
-    const code = randomCode(idx, () => r.next());
-    assert.ok(normalizeCode(code), code);
-    assert.equal(codeLength(code), LENGTHS[idx]);
+    for (const l of ['en', 'fr']) {
+      const code = randomCode(idx, l, () => r.next());
+      assert.equal(normalizeCode(code), code);
+      assert.equal(codeLength(code), LENGTHS[idx]);
+      assert.equal(codeLang(code), l);
+    }
   }
   assert.ok(CODE_WORDS.length >= 30);
+});
+
+test('French codes: accents tolerated, no word shared with English', () => {
+  assert.equal(normalizeCode('lune 527'), 'LUNE-527');
+  assert.equal(normalizeCode('Forêt-123'), null); // not a code word
+  assert.equal(normalizeCode('lièrre 101'), 'LIERRE-101');
+  assert.equal(codeLang('LUNE-527'), 'fr');
+  assert.equal(codeLang('FERN-527'), 'en');
+  const shared = CODE_WORDS_EN.filter((w) => CODE_WORDS_FR.includes(w));
+  assert.deepEqual(shared, []);
+  assert.ok(CODE_WORDS_FR.length >= 30);
+  assert.equal(new Set(CODE_WORDS_FR).size, CODE_WORDS_FR.length);
+});
+
+test('the house does not depend on the interface language', () => {
+  for (const code of ['FERN-527', 'LUNE-101']) {
+    setLang('en');
+    const a = JSON.stringify(buildGame(code));
+    setLang('fr');
+    const b = JSON.stringify(buildGame(code));
+    setLang('en');
+    assert.equal(a, b);
+  }
+});
+
+test('cipher words: right language, only letters the grid has', () => {
+  for (const l of ['en', 'fr']) {
+    WORDS[l].forEach((list, level) => {
+      assert.ok(list.length >= 15, `${l} level ${level}`);
+      for (const w of list) assert.match(w, /^[A-Y]+$/, w);
+    });
+  }
+  for (let i = 0; i < 30; i++) {
+    const fr = PUZZLES.cipher.generate(new RNG(`w${i}`), i % 3, 'fr');
+    assert.ok(WORDS.fr[i % 3].includes(fr.word));
+    assert.ok(PUZZLES.cipher.check(fr, fr.word.toLowerCase()));
+    const en = PUZZLES.cipher.generate(new RNG(`w${i}`), i % 3, 'en');
+    assert.ok(WORDS.en[i % 3].includes(en.word));
+  }
+  const d = { word: 'FORET' };
+  assert.ok(PUZZLES.cipher.check(d, 'forêt'), 'accents are ignored');
+  // A French house really gets French words.
+  const g = buildGame('LUNE-100');
+  for (const r of g.rooms.filter((x) => x.type === 'cipher')) assert.ok(WORDS.fr[r.level].includes(r.data.word));
+});
+
+test('every text exists in both languages', () => {
+  for (const l of ['en', 'fr']) {
+    setLang(l);
+    for (const P of PUZZLE_LIST) {
+      for (const f of P.flavor) {
+        assert.equal(f[l].length, 2, `${P.id} flavor ${l}`);
+        assert.ok(f[l].every((x) => x.length > 3));
+      }
+      for (let level = 0; level <= 2; level++) {
+        for (let i = 0; i < 20; i++) {
+          const d = P.generate(new RNG(`txt-${P.id}-${i}`), level, l);
+          for (const txt of [P.solverHint(d), P.guideHint(d)]) assert.ok(txt.length > 10 && !/undefined|NaN/.test(txt), txt);
+          if (P.id === 'clues') for (const c of [...d.solver, ...d.guide]) assert.ok(!/undefined/.test(clueText(c)), clueText(c));
+        }
+      }
+    }
+    assert.ok(!/undefined/.test(signName({ shape: 'star', color: 'purple' })));
+    for (const k of ['title', 'tagline', 'newGame', 'joinGame', 'enter', 'whichSign', 'helpFoot']) assert.ok(t(k).length > 2, k);
+    assert.equal(t('help').length, 6);
+  }
+  setLang('fr');
+  assert.equal(signName({ shape: 'star', color: 'purple' }), 'Étoile violette');
+  assert.equal(signName({ shape: 'square', color: 'green' }), 'Carré vert');
+  setLang('en');
+  assert.equal(signName({ shape: 'star', color: 'purple' }), 'Purple Star');
 });
 
 test('the same code always builds the same house', () => {

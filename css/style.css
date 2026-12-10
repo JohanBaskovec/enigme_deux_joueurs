@@ -558,3 +558,26 @@ p { margin: 0.5em 0; }
 .dev-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-top: 16px; }
 .dev select { padding: 8px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
 .dev .code-input { font-size: 1rem; padding: 8px; }
+
+/* ---------- language switch ---------- */
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.lang-switch button {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.lang-switch button.on { background: var(--accent); color: var(--accent-ink); }
+.home > .lang-switch, .end > .lang-switch { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; }
+#app { position: relative; }
+.top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.menu-lang { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }

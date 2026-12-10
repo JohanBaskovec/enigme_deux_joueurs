@@ -3,8 +3,12 @@
 import { h } from '../ui.js';
 import { keypad, note } from '../widgets.js';
 import { range } from '../rng.js';
+import { tr } from '../i18n.js';
 
-const ORD = ['first', 'second', 'third', 'fourth'];
+const ORD = {
+  en: ['first', 'second', 'third', 'fourth'],
+  fr: ['premier', 'deuxième', 'troisième', 'quatrième'],
+};
 
 function evalClue(c, code) {
   const sum = code.reduce((a, b) => a + b, 0);
@@ -25,25 +29,63 @@ function evalClue(c, code) {
   }
 }
 
-export function clueText(c) {
-  switch (c.k) {
-    case 'par': return `The ${ORD[c.i]} digit is ${c.v ? 'odd' : 'even'}.`;
-    case 'gt': return `The ${ORD[c.i]} digit is bigger than ${c.n}.`;
-    case 'lt': return `The ${ORD[c.i]} digit is smaller than ${c.n}.`;
-    case 'cmp': return c.op === '='
-      ? `The ${ORD[c.i]} and ${ORD[c.j]} digits are the same.`
-      : `The ${ORD[c.i]} digit is ${c.op === '>' ? 'bigger' : 'smaller'} than the ${ORD[c.j]} digit.`;
-    case 'pairsum': return `The ${ORD[c.i]} and ${ORD[c.j]} digits add up to ${c.s}.`;
-    case 'diff': return `The ${ORD[c.i]} digit is exactly ${c.d} more than the ${ORD[c.j]}.`;
-    case 'sum': return `All the digits add up to ${c.s}.`;
-    case 'sumpar': return `All the digits add up to an ${c.v ? 'odd' : 'even'} number.`;
-    case 'has': return `There is at least one ${c.d} in the code.`;
-    case 'not': return `There is no ${c.d} in the code.`;
-    case 'distinct': return c.v ? 'No digit appears twice.' : 'At least one digit appears more than once.';
-    case 'maxpos': return `The ${ORD[c.i]} digit is bigger than all the others.`;
-    default: return '';
-  }
-}
+const CLUE_TEXT = {
+  en: (c, o) => {
+    switch (c.k) {
+      case 'par': return `The ${o[c.i]} digit is ${c.v ? 'odd' : 'even'}.`;
+      case 'gt': return `The ${o[c.i]} digit is bigger than ${c.n}.`;
+      case 'lt': return `The ${o[c.i]} digit is smaller than ${c.n}.`;
+      case 'cmp': return c.op === '='
+        ? `The ${o[c.i]} and ${o[c.j]} digits are the same.`
+        : `The ${o[c.i]} digit is ${c.op === '>' ? 'bigger' : 'smaller'} than the ${o[c.j]} digit.`;
+      case 'pairsum': return `The ${o[c.i]} and ${o[c.j]} digits add up to ${c.s}.`;
+      case 'diff': return `The ${o[c.i]} digit is exactly ${c.d} more than the ${o[c.j]}.`;
+      case 'sum': return `All the digits add up to ${c.s}.`;
+      case 'sumpar': return `All the digits add up to an ${c.v ? 'odd' : 'even'} number.`;
+      case 'has': return `There is at least one ${c.d} in the code.`;
+      case 'not': return `There is no ${c.d} in the code.`;
+      case 'distinct': return c.v ? 'No digit appears twice.' : 'At least one digit appears more than once.';
+      case 'maxpos': return `The ${o[c.i]} digit is bigger than all the others.`;
+      default: return '';
+    }
+  },
+  fr: (c, o) => {
+    switch (c.k) {
+      case 'par': return `Le ${o[c.i]} chiffre est ${c.v ? 'impair' : 'pair'}.`;
+      case 'gt': return `Le ${o[c.i]} chiffre est plus grand que ${c.n}.`;
+      case 'lt': return `Le ${o[c.i]} chiffre est plus petit que ${c.n}.`;
+      case 'cmp': return c.op === '='
+        ? `Le ${o[c.i]} et le ${o[c.j]} chiffre sont identiques.`
+        : `Le ${o[c.i]} chiffre est plus ${c.op === '>' ? 'grand' : 'petit'} que le ${o[c.j]}.`;
+      case 'pairsum': return `Le ${o[c.i]} et le ${o[c.j]} chiffre font ${c.s} à eux deux.`;
+      case 'diff': return `Le ${o[c.i]} chiffre vaut exactement ${c.d} de plus que le ${o[c.j]}.`;
+      case 'sum': return `La somme de tous les chiffres vaut ${c.s}.`;
+      case 'sumpar': return `La somme de tous les chiffres est ${c.v ? 'impaire' : 'paire'}.`;
+      case 'has': return `Il y a au moins un ${c.d} dans le code.`;
+      case 'not': return `Il n'y a aucun ${c.d} dans le code.`;
+      case 'distinct': return c.v ? 'Aucun chiffre n\'apparaît deux fois.' : 'Au moins un chiffre apparaît plusieurs fois.';
+      case 'maxpos': return `Le ${o[c.i]} chiffre est plus grand que tous les autres.`;
+      default: return '';
+    }
+  },
+};
+
+export const clueText = (c) => tr(CLUE_TEXT)(c, tr(ORD));
+
+const T = {
+  en: {
+    solver: (L) => `Half of the clues to this ${L}-digit code are yours; your partner has the rest. Share them and work out the code together. Digits go from 1 to 9.`,
+    guide: (L) => `Half of the clues to a ${L}-digit code are yours; your partner has the rest and the keypad. Share them and reason it out. Digits go from 1 to 9.`,
+    wrong: 'The dial clicks back to zero.',
+    yours: 'Your clues',
+  },
+  fr: {
+    solver: (L) => `Tu as la moitié des indices de ce code à ${L} chiffres ; ton partenaire a le reste. Partagez-les et trouvez le code ensemble. Les chiffres vont de 1 à 9.`,
+    guide: (L) => `Tu as la moitié des indices d\'un code à ${L} chiffres ; ton partenaire a le reste et le clavier. Partagez-les et raisonnez ensemble. Les chiffres vont de 1 à 9.`,
+    wrong: 'La molette revient à zéro avec un déclic.',
+    yours: 'Tes indices',
+  },
+};
 
 /** Every clue that is true for the secret. */
 function trueClues(code) {
@@ -125,19 +167,22 @@ export default {
   name: 'Split clues',
   _eval: evalClue,
   flavor: [
-    { room: 'The Study', text: 'A heavy safe behind a painting. Notes are scattered across the desk.' },
-    { room: 'The Attic', text: 'A locked trunk under the rafters, and scraps of paper pinned to the beams.' },
-    { room: 'The Kitchen', text: 'The pantry has a combination lock. Recipe cards hint at the code.' },
+    { en: ['The Study', 'A heavy safe behind a painting. Notes are scattered across the desk.'],
+      fr: ['Le Bureau', 'Un lourd coffre-fort derrière un tableau. Des notes traînent sur le bureau.'] },
+    { en: ['The Attic', 'A locked trunk under the rafters, and scraps of paper pinned to the beams.'],
+      fr: ['Le Grenier', 'Une malle verrouillée sous les combles, et des bouts de papier épinglés aux poutres.'] },
+    { en: ['The Kitchen', 'The pantry has a combination lock. Recipe cards hint at the code.'],
+      fr: ['La Cuisine', 'Le garde-manger a un cadenas à code. Des fiches recettes donnent des indices.'] },
   ],
   generate,
   answer,
   check,
-  solverHint: (d) => `Half of the clues to this ${d.L}-digit code are yours; your partner has the rest. Share them and work out the code together. Digits go from 1 to 9.`,
-  guideHint: (d) => `Half of the clues to a ${d.L}-digit code are yours; your partner has the rest and the keypad. Share them and reason it out. Digits go from 1 to 9.`,
+  solverHint: (d) => tr(T).solver(d.L),
+  guideHint: (d) => tr(T).guide(d.L),
 
   renderSolver(d, ctx) {
     return h('div', { class: 'puzzle clues-p' },
-      note(h('h3', {}, 'Your clues'), clueList(d.solver)),
+      note(h('h3', {}, tr(T).yours), clueList(d.solver)),
       keypad({
         length: d.L,
         penalty: 3,
@@ -146,13 +191,13 @@ export default {
             ctx.solve();
             return true;
           }
-          ctx.toast('The dial clicks back to zero.');
+          ctx.toast(tr(T).wrong);
           return false;
         },
       }));
   },
 
   renderGuide(d) {
-    return note(h('h3', {}, 'Your clues'), clueList(d.guide));
+    return note(h('h3', {}, tr(T).yours), clueList(d.guide));
   },
 };

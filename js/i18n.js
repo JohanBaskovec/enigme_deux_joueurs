@@ -1,0 +1,225 @@
+// Languages. The interface language is chosen per phone; the generated house
+// itself is language-neutral data, so two phones in different languages
+// still share the same house. Every sentence is produced at render time.
+
+export const LANGS = ['en', 'fr'];
+const KEY = 'echo-house:lang';
+
+function detect() {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (LANGS.includes(saved)) return saved;
+  } catch { /* no storage (Node, private mode) */ }
+  const nav = (typeof navigator !== 'undefined' && navigator.language) || 'en';
+  return nav.toLowerCase().startsWith('fr') ? 'fr' : 'en';
+}
+
+let current = detect();
+
+export const lang = () => current;
+
+export function setLang(l) {
+  if (!LANGS.includes(l)) return;
+  current = l;
+  try {
+    localStorage.setItem(KEY, l);
+  } catch { /* ignore */ }
+  if (typeof document !== 'undefined') document.documentElement.lang = l;
+}
+
+/** Picks the current language's entry of { en, fr }. */
+export const tr = (table) => table[current] || table.en;
+
+const cap = (str) => str.charAt(0).toUpperCase() + str.slice(1);
+
+// ---------- shared names ----------
+
+const COLORS = {
+  en: { red: 'red', orange: 'orange', yellow: 'yellow', green: 'green', blue: 'blue', purple: 'purple', pink: 'pink', white: 'white' },
+  // [masculine, feminine]
+  fr: {
+    red: ['rouge', 'rouge'], orange: ['orange', 'orange'], yellow: ['jaune', 'jaune'], green: ['vert', 'verte'],
+    blue: ['bleu', 'bleue'], purple: ['violet', 'violette'], pink: ['rose', 'rose'], white: ['blanc', 'blanche'],
+  },
+};
+
+const SHAPES = {
+  en: {
+    circle: 'circle', square: 'square', triangle: 'triangle', star: 'star', heart: 'heart', diamond: 'diamond', moon: 'moon', cross: 'cross',
+  },
+  // [name, gender]
+  fr: {
+    circle: ['cercle', 'm'], square: ['carré', 'm'], triangle: ['triangle', 'm'], star: ['étoile', 'f'],
+    heart: ['cœur', 'm'], diamond: ['losange', 'm'], moon: ['lune', 'f'], cross: ['croix', 'f'],
+  },
+};
+
+/** Color adjective; in French agreed with a masculine/feminine noun. */
+export function colorName(color, gender = 'm') {
+  if (current === 'fr') return COLORS.fr[color][gender === 'f' ? 1 : 0];
+  return COLORS.en[color];
+}
+
+export function shapeName(shape) {
+  return current === 'fr' ? SHAPES.fr[shape][0] : SHAPES.en[shape];
+}
+
+export function shapeGender(shape) {
+  return current === 'fr' ? SHAPES.fr[shape][1] : 'm';
+}
+
+/** "Purple Star" / "Étoile violette" */
+export function signName({ shape, color }) {
+  if (current === 'fr') return `${cap(shapeName(shape))} ${colorName(color, shapeGender(shape))}`;
+  return `${cap(colorName(color))} ${cap(shapeName(shape))}`;
+}
+
+export const plural = (n, one, many) => (n > 1 ? many : one);
+
+// ---------- interface strings ----------
+
+const UI = {
+  en: {
+    title: 'Echo House',
+    tagline: 'A cozy puzzle house for two. Two phones, two halves of every clue, one conversation.',
+    continue: (code, room) => `Continue ${code} · room ${room}`,
+    seeResults: (code) => `See results for ${code}`,
+    newGame: 'New game',
+    joinGame: 'Join a game',
+    howToPlay: 'How to play',
+    back: '← Back',
+    leave: 'Leave',
+    howBig: 'How big should the house be?',
+    sizes: ['Short', 'Medium', 'Long'],
+    durations: ['about 15 minutes', 'about 30 minutes', 'about 50 minutes'],
+    rooms: (n) => `${n} rooms`,
+    joinIntro: 'Type the code your partner reads to you.',
+    badCode: 'That code doesn\'t look right: a word and 3 digits, like FERN-527.',
+    next: 'Next',
+    readCode: 'Read this code to your partner',
+    code: 'Code',
+    sendLink: 'Send the code as a link',
+    shareText: (code) => `Join me in Echo House! Code: ${code}`,
+    pickLantern: 'Pick your lantern',
+    eachDifferent: 'Each of you takes a different one.',
+    roleMoon: 'Moon',
+    roleSun: 'Sun',
+    ready: 'Ready?',
+    youAre: 'You are',
+    partnerShouldBe: '. Your partner should be',
+    checkSigns: 'Check that your partner\'s screen shows these same three signs. If not, one of you typed the code wrong (or has an old version: reload the page).',
+    tip1: '🙈 Keep your screens to yourselves: describe, don\'t show.',
+    tip2: '🗣️ In each room one of you works the mechanism and the other holds the notes. You need each other.',
+    tip3: '🍵 No timer, no game over. Take your time.',
+    enter: 'Enter the house',
+    roomOf: (i, n) => `Room ${i} of ${n}`,
+    solverRole: '🔧 You work the mechanism',
+    guideRole: '📜 You hold the notes',
+    partnerOpened: 'My partner opened the door →',
+    doorOpen: 'The door swings open!',
+    sideDoor: 'You squeeze through a side door.',
+    signGlows: 'A sign glows on the door frame. Tell your partner what it is so they can follow you:',
+    stepThrough: 'Step through →',
+    stepOutside: 'Step outside →',
+    whichSign: 'Which sign glows on your partner\'s door?',
+    wrongSign: 'That sign isn\'t on their door. Ask again!',
+    notYet: 'Not yet',
+    menu: 'Menu',
+    skipRoom: 'Skip this room',
+    skipSolver: 'Skipping shows you the door sign. Your partner still taps it to follow you.',
+    skipGuide: 'Your partner (who works the mechanism) skips the room on their phone and tells you the door sign.',
+    backToTitle: 'Back to title (progress is saved)',
+    close: 'Close',
+    language: 'Language',
+    madeIt: 'You made it out!',
+    endText: (n, mins) => `Together you got through all ${n} rooms of Echo House in about ${mins} minute${mins > 1 ? 's' : ''}.`,
+    another: 'Every code builds a different house. Fancy another?',
+    titleScreen: 'Title screen',
+    help: [
+      'You each need a phone, and you should be able to hear each other (same couch, or on a call).',
+      'One of you taps **New game** and reads the code aloud. The other taps **Join a game** and types it. Pick different lanterns: Moon and Sun.',
+      'Never look at each other\'s screen. Everything is solved by talking.',
+      'In every room, one of you **works the mechanism** (keypad, levers, map…) and the other **holds the notes** (manual, chart, directions…). Roles swap every room.',
+      'When the mechanism opens, a sign appears on the door. Tell your partner, who taps it to follow you into the next room.',
+      'Stuck? The ⋯ menu lets you skip a room. There is no timer and no game over.',
+    ],
+    helpFoot: 'No account, no server: the code alone builds the house on both phones. Each phone can use its own language. Some rooms use sound.',
+    gotIt: 'Got it',
+    open: 'Open',
+    solved: 'Solved!',
+  },
+  fr: {
+    title: 'La Maison aux Échos',
+    tagline: 'Une maison d\'énigmes douillette pour deux. Deux téléphones, deux moitiés de chaque indice, une seule conversation.',
+    continue: (code, room) => `Reprendre ${code} · salle ${room}`,
+    seeResults: (code) => `Voir le résultat de ${code}`,
+    newGame: 'Nouvelle partie',
+    joinGame: 'Rejoindre une partie',
+    howToPlay: 'Comment jouer',
+    back: '← Retour',
+    leave: 'Quitter',
+    howBig: 'Quelle taille pour la maison ?',
+    sizes: ['Courte', 'Moyenne', 'Longue'],
+    durations: ['environ 15 minutes', 'environ 30 minutes', 'environ 50 minutes'],
+    rooms: (n) => `${n} salles`,
+    joinIntro: 'Tape le code que ton partenaire te lit.',
+    badCode: 'Ce code ne semble pas correct : un mot et 3 chiffres, comme LUNE-527.',
+    next: 'Suivant',
+    readCode: 'Lis ce code à ton partenaire',
+    code: 'Code',
+    sendLink: 'Envoyer le code par lien',
+    shareText: (code) => `Rejoins-moi dans La Maison aux Échos ! Code : ${code}`,
+    pickLantern: 'Choisis ta lanterne',
+    eachDifferent: 'Chacun prend une lanterne différente.',
+    roleMoon: 'Lune',
+    roleSun: 'Soleil',
+    ready: 'Prêts ?',
+    youAre: 'Tu es',
+    partnerShouldBe: '. Ton partenaire doit être',
+    checkSigns: 'Vérifie que l\'écran de ton partenaire affiche les trois mêmes symboles. Sinon, l\'un de vous a mal tapé le code (ou a une ancienne version : rechargez la page).',
+    tip1: '🙈 Gardez vos écrans pour vous : décrivez, ne montrez pas.',
+    tip2: '🗣️ Dans chaque salle, l\'un manipule le mécanisme et l\'autre a les notes. Vous avez besoin l\'un de l\'autre.',
+    tip3: '🍵 Pas de chrono, pas de game over. Prenez votre temps.',
+    enter: 'Entrer dans la maison',
+    roomOf: (i, n) => `Salle ${i} sur ${n}`,
+    solverRole: '🔧 Tu manipules le mécanisme',
+    guideRole: '📜 Tu as les notes',
+    partnerOpened: 'Mon partenaire a ouvert la porte →',
+    doorOpen: 'La porte s\'ouvre !',
+    sideDoor: 'Tu te faufiles par une porte dérobée.',
+    signGlows: 'Un symbole brille sur le chambranle. Dis à ton partenaire lequel, pour qu\'il te suive :',
+    stepThrough: 'Passer la porte →',
+    stepOutside: 'Sortir →',
+    whichSign: 'Quel symbole brille sur la porte de ton partenaire ?',
+    wrongSign: 'Ce symbole n\'est pas sur sa porte. Redemande-lui !',
+    notYet: 'Pas encore',
+    menu: 'Menu',
+    skipRoom: 'Passer cette salle',
+    skipSolver: 'Passer la salle t\'affiche le symbole de la porte. Ton partenaire doit quand même le toucher pour te suivre.',
+    skipGuide: 'Ton partenaire (qui manipule le mécanisme) passe la salle sur son téléphone et te dit le symbole de la porte.',
+    backToTitle: 'Retour au titre (la partie est sauvegardée)',
+    close: 'Fermer',
+    language: 'Langue',
+    madeIt: 'Vous êtes sortis !',
+    endText: (n, mins) => `Ensemble, vous avez traversé les ${n} salles de la Maison aux Échos en ${mins} minute${mins > 1 ? 's' : ''} environ.`,
+    another: 'Chaque code construit une maison différente. On en refait une ?',
+    titleScreen: 'Écran titre',
+    help: [
+      'Il vous faut chacun un téléphone, et vous devez pouvoir vous entendre (même canapé, ou en appel).',
+      'L\'un de vous touche **Nouvelle partie** et lit le code à voix haute. L\'autre touche **Rejoindre une partie** et le tape. Choisissez des lanternes différentes : Lune et Soleil.',
+      'Ne regardez jamais l\'écran de l\'autre. Tout se résout en parlant.',
+      'Dans chaque salle, l\'un de vous **manipule le mécanisme** (clavier, leviers, carte…) et l\'autre **a les notes** (manuel, carte du ciel, indications…). Les rôles s\'inversent à chaque salle.',
+      'Quand le mécanisme s\'ouvre, un symbole apparaît sur la porte. Dis-le à ton partenaire, qui le touche pour te suivre dans la salle suivante.',
+      'Bloqués ? Le menu ⋯ permet de passer une salle. Pas de chrono, pas de game over.',
+    ],
+    helpFoot: 'Pas de compte, pas de serveur : le code suffit à construire la maison sur les deux téléphones. Chaque téléphone peut avoir sa propre langue. Certaines salles utilisent le son.',
+    gotIt: 'Compris',
+    open: 'Ouvrir',
+    solved: 'Résolu !',
+  },
+};
+
+export function t(key, ...args) {
+  const v = UI[current][key] ?? UI.en[key];
+  return typeof v === 'function' ? v(...args) : v;
+}

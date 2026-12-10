@@ -1,5 +1,5 @@
 // Shared shapes and colors, drawn as SVG in a 100x100 box.
-import { s, cap } from './ui.js';
+import { s } from './ui.js';
 
 export const PALETTE = {
   red: '#ef6b5f',
@@ -52,5 +52,3 @@ export function shapeAt(shape, color, x, y, size, extra = {}) {
   return s('g', { transform: `translate(${x - size / 2} ${y - size / 2}) scale(${k})` },
     shapeNode(shape, PALETTE[color] || color, extra));
 }
-
-export const signName = (sign) => `${cap(sign.color)} ${cap(sign.shape)}`;

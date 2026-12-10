@@ -3,6 +3,22 @@
 import { h, s } from '../ui.js';
 import { keypad, note } from '../widgets.js';
 import { range } from '../rng.js';
+import { tr } from '../i18n.js';
+
+const T = {
+  en: {
+    solver: (n) => `Symbols are carved above a keypad. Describe each one to your partner (they know which digit it stands for), then type the ${n} digits from left to right.`,
+    guide: 'You found a translation table. Listen to your partner describe their symbols and tell them the matching digits.',
+    wrong: 'The lock clunks, but holds.',
+    table: 'Translation table',
+  },
+  fr: {
+    solver: (n) => `Des symboles sont gravés au-dessus d\'un clavier. Décris-les un par un à ton partenaire (il sait quel chiffre chacun représente), puis tape les ${n} chiffres de gauche à droite.`,
+    guide: 'Tu as trouvé une table de traduction. Écoute ton partenaire décrire ses symboles et donne-lui les chiffres correspondants.',
+    wrong: 'La serrure claque, mais tient bon.',
+    table: 'Table de traduction',
+  },
+};
 
 // 3x3 dot grid, neighbours including diagonals.
 const NEIGHBORS = range(9).map((i) => {
@@ -92,15 +108,18 @@ export default {
   id: 'glyphs',
   name: 'Glyph door',
   flavor: [
-    { room: 'The Carved Door', text: 'An oak door, covered in strange carvings. A brass keypad waits beneath them.' },
-    { room: 'The Old Archive', text: 'Dusty shelves, and a safe engraved with symbols nobody has read in a century.' },
-    { room: 'The Scriptorium', text: 'Ink pots, quills, and a locked cabinet with odd letters scratched into its lid.' },
+    { en: ['The Carved Door', 'An oak door, covered in strange carvings. A brass keypad waits beneath them.'],
+      fr: ['La Porte sculptée', 'Une porte en chêne couverte d\'étranges gravures. Un clavier en laiton attend juste en dessous.'] },
+    { en: ['The Old Archive', 'Dusty shelves, and a safe engraved with symbols nobody has read in a century.'],
+      fr: ['Les Vieilles Archives', 'Des étagères poussiéreuses, et un coffre gravé de symboles que personne n\'a lus depuis un siècle.'] },
+    { en: ['The Scriptorium', 'Ink pots, quills, and a locked cabinet with odd letters scratched into its lid.'],
+      fr: ['Le Scriptorium', 'Des encriers, des plumes, et une armoire verrouillée aux lettres bizarres gravées sur le couvercle.'] },
   ],
   generate,
   answer,
   check,
-  solverHint: (d) => `Symbols are carved above a keypad. Describe each one to your partner (they know which digit it stands for), then type the ${d.code.length} digits from left to right.`,
-  guideHint: () => 'You found a translation table. Listen to your partner describe their symbols and tell them the matching digits.',
+  solverHint: (d) => tr(T).solver(d.code.length),
+  guideHint: () => tr(T).guide,
 
   renderSolver(d, ctx) {
     return h('div', { class: 'puzzle glyphs' },
@@ -112,7 +131,7 @@ export default {
             ctx.solve();
             return true;
           }
-          ctx.toast('The lock clunks, but holds.');
+          ctx.toast(tr(T).wrong);
           return false;
         },
       }));
@@ -120,7 +139,7 @@ export default {
 
   renderGuide(d) {
     return note(
-      h('h3', {}, 'Translation table'),
+      h('h3', {}, tr(T).table),
       h('div', { class: 'glyph-table' },
         d.tableOrder.map((i) => h('div', { class: 'glyph-cell' },
           glyphSvg(d.glyphs[i], 52),

@@ -1,7 +1,8 @@
 import { h, shake } from './ui.js';
 import { buildGame, normalizeCode, randomCode, codeLength, LENGTHS, ROLES } from './game.js';
 import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
-import { shapeSvg, signName } from './art.js';
+import { shapeSvg } from './art.js';
+import { t, tr, lang, setLang, signName, LANGS } from './i18n.js';
 import { RNG } from './rng.js';
 import * as audio from './audio.js';
 
@@ -10,6 +11,7 @@ const app = document.getElementById('app');
 let state = loadState(); // { code, role, room, startedAt, finishedAt }
 let game = null;
 let cleanups = [];
+let rerender = () => {}; // redraws the current screen (after a language change)
 
 function loadState() {
   try {
@@ -63,7 +65,30 @@ function closeOverlay() {
   overlayEl = null;
 }
 
-const roleBadge = (role) => h('span', { class: `badge role-${role}` }, `${ROLES[role].icon} ${ROLES[role].name}`);
+const roleName = (role) => t(ROLES[role].key);
+const roleBadge = (role) => h('span', { class: `badge role-${role}` }, `${ROLES[role].icon} ${roleName(role)}`);
+
+/** Turns "a **bold** word" into text and <strong> nodes. */
+const rich = (str) => str.split('**').map((part, i) => (i % 2 ? h('strong', {}, part) : part));
+
+function applyLang() {
+  document.documentElement.lang = lang();
+  document.title = t('title');
+}
+
+function langSwitch() {
+  return h('div', { class: 'lang-switch', role: 'group', 'aria-label': t('language') },
+    LANGS.map((l) => h('button', {
+      class: l === lang() ? 'on' : '',
+      'aria-pressed': l === lang() ? 'true' : 'false',
+      onclick: () => {
+        if (l === lang()) return;
+        setLang(l);
+        applyLang();
+        rerender();
+      },
+    }, l.toUpperCase())));
+}
 
 function signTile(sign, size = 44) {
   return h('div', { class: 'sign' }, shapeSvg(sign.shape, sign.color, { size }), h('small', {}, signName(sign)));
@@ -85,16 +110,18 @@ document.addEventListener('visibilitychange', () => {
 // ---------- screens ----------
 
 function home() {
+  rerender = home;
   const saved = state && state.code;
   mount(h('main', { class: 'screen home' },
+    langSwitch(),
     h('div', { class: 'logo' }, '🏮'),
-    h('h1', {}, 'Echo House'),
-    h('p', { class: 'tagline' }, 'A cozy puzzle house for two. Two phones, two halves of every clue, one conversation.'),
+    h('h1', {}, t('title')),
+    h('p', { class: 'tagline' }, t('tagline')),
     saved && h('button', { class: 'btn primary', onclick: resume },
-      state.finishedAt ? `See results for ${state.code}` : `Continue ${state.code} · room ${Math.min(state.room + 1, codeLength(state.code))}`),
-    h('button', { class: `btn ${saved ? '' : 'primary'}`, onclick: createScreen }, 'New game'),
-    h('button', { class: 'btn', onclick: joinScreen }, 'Join a game'),
-    h('button', { class: 'btn ghost', onclick: helpScreen }, 'How to play')));
+      state.finishedAt ? t('seeResults', state.code) : t('continue', state.code, Math.min(state.room + 1, codeLength(state.code)))),
+    h('button', { class: `btn ${saved ? '' : 'primary'}`, onclick: createScreen }, t('newGame')),
+    h('button', { class: 'btn', onclick: joinScreen }, t('joinGame')),
+    h('button', { class: 'btn ghost', onclick: () => helpScreen() }, t('howToPlay'))));
 }
 
 function resume() {
@@ -105,24 +132,26 @@ function resume() {
 }
 
 function createScreen() {
-  const opts = [
-    ['Short', 'about 15 minutes'],
-    ['Medium', 'about 30 minutes'],
-    ['Long', 'about 50 minutes'],
-  ];
+  rerender = createScreen;
   mount(h('main', { class: 'screen' },
     backBtn(home),
-    h('h2', {}, 'New game'),
-    h('p', {}, 'How big should the house be?'),
-    opts.map(([name, time], i) => h('button', {
+    h('h2', {}, t('newGame')),
+    h('p', {}, t('howBig')),
+    LENGTHS.map((n, i) => h('button', {
       class: 'btn choice',
-      onclick: () => roleScreen(randomCode(i), true),
-    }, h('strong', {}, `${name} · ${LENGTHS[i]} rooms`), h('small', {}, time)))));
+      // The house's content language follows the creator's language.
+      onclick: () => roleScreen(randomCode(i, lang()), true),
+    }, h('strong', {}, `${t('sizes')[i]} · ${t('rooms', n)}`), h('small', {}, t('durations')[i])))));
 }
 
 function joinScreen() {
+  rerender = joinScreen;
   const input = h('input', {
-    class: 'code-input', placeholder: 'FERN-527', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false',
+    class: 'code-input',
+    placeholder: lang() === 'fr' ? 'LUNE-527' : 'FERN-527',
+    autocomplete: 'off',
+    autocapitalize: 'characters',
+    spellcheck: 'false',
   });
   const form = h('form', {
     onsubmit: (e) => {
@@ -130,21 +159,22 @@ function joinScreen() {
       const code = normalizeCode(input.value);
       if (!code) {
         shake(input);
-        toast('That code doesn\'t look right: a word and 3 digits, like FERN-527.');
+        toast(t('badCode'));
         return;
       }
       roleScreen(code, false);
     },
-  }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Next'));
+  }, input, h('button', { class: 'btn primary', type: 'submit' }, t('next')));
   mount(h('main', { class: 'screen' },
     backBtn(home),
-    h('h2', {}, 'Join a game'),
-    h('p', {}, 'Type the code your partner reads to you.'),
+    h('h2', {}, t('joinGame')),
+    h('p', {}, t('joinIntro')),
     form));
   input.focus();
 }
 
 function roleScreen(code, isCreator) {
+  rerender = () => roleScreen(code, isCreator);
   const pick = (role) => {
     state = { code, role, room: 0, startedAt: null, finishedAt: null };
     saveState();
@@ -153,36 +183,34 @@ function roleScreen(code, isCreator) {
   };
   mount(h('main', { class: 'screen' },
     backBtn(isCreator ? createScreen : joinScreen),
-    h('h2', {}, isCreator ? 'Read this code to your partner' : 'Code'),
+    h('h2', {}, isCreator ? t('readCode') : t('code')),
     h('div', { class: 'big-code' }, code),
-    h('p', { class: 'center small' }, `${codeLength(code)} rooms`),
+    h('p', { class: 'center small' }, t('rooms', codeLength(code))),
     isCreator && navigator.share && h('button', {
       class: 'btn ghost',
       onclick: () => {
         const url = `${location.origin}${location.pathname}?join=${code}`;
-        navigator.share({ title: 'Echo House', text: `Join me in Echo House! Code: ${code}`, url }).catch(() => {});
+        navigator.share({ title: t('title'), text: t('shareText', code), url }).catch(() => {});
       },
-    }, 'Send the code as a link'),
-    h('h3', {}, 'Pick your lantern'),
-    h('p', {}, 'Each of you takes a different one.'),
+    }, t('sendLink')),
+    h('h3', {}, t('pickLantern')),
+    h('p', {}, t('eachDifferent')),
     h('div', { class: 'row' },
-      h('button', { class: 'btn role-btn role-moon', onclick: () => pick('moon') }, h('span', { class: 'role-icon' }, '🌙'), 'Moon'),
-      h('button', { class: 'btn role-btn role-sun', onclick: () => pick('sun') }, h('span', { class: 'role-icon' }, '☀️'), 'Sun'))));
+      h('button', { class: 'btn role-btn role-moon', onclick: () => pick('moon') }, h('span', { class: 'role-icon' }, '🌙'), roleName('moon')),
+      h('button', { class: 'btn role-btn role-sun', onclick: () => pick('sun') }, h('span', { class: 'role-icon' }, '☀️'), roleName('sun')))));
 }
 
 function lobby() {
+  rerender = lobby;
   const other = state.role === 'moon' ? 'sun' : 'moon';
   mount(h('main', { class: 'screen' },
-    backBtn(() => { state = null; saveState(); home(); }, 'Leave'),
-    h('h2', {}, 'Ready?'),
-    h('p', {}, 'You are ', roleBadge(state.role), '. Your partner should be ', roleBadge(other), '.'),
+    h('div', { class: 'top-row' }, backBtn(() => { state = null; saveState(); home(); }, t('leave')), langSwitch()),
+    h('h2', {}, t('ready')),
+    h('p', {}, `${t('youAre')} `, roleBadge(state.role), `${t('partnerShouldBe')} `, roleBadge(other), '.'),
     h('div', { class: 'big-code small-code' }, state.code),
-    h('p', {}, 'Check that your partner\'s screen shows these same three signs. If not, one of you typed the code wrong (or has an old version: reload the page).'),
+    h('p', {}, t('checkSigns')),
     h('div', { class: 'signs' }, game.fingerprint.map((sg) => signTile(sg, 48))),
-    h('div', { class: 'note tips' },
-      h('p', {}, '🙈 Keep your screens to yourselves: describe, don\'t show.'),
-      h('p', {}, '🗣️ In each room one of you works the mechanism and the other holds the notes. You need each other.'),
-      h('p', {}, '🍵 No timer, no game over. Take your time.')),
+    h('div', { class: 'note tips' }, h('p', {}, t('tip1')), h('p', {}, t('tip2')), h('p', {}, t('tip3'))),
     h('button', {
       class: 'btn primary',
       onclick: () => {
@@ -191,10 +219,11 @@ function lobby() {
         saveState();
         roomScreen();
       },
-    }, 'Enter the house')));
+    }, t('enter'))));
 }
 
 function roomScreen() {
+  rerender = roomScreen;
   const room = game.rooms[state.room];
   if (!room) {
     endScreen();
@@ -203,6 +232,7 @@ function roomScreen() {
   keepAwake();
   const P = PUZZLES[room.type];
   const isSolver = room.solver === state.role;
+  const [roomName, flavorText] = tr(P.flavor[room.flavor]);
   const ctx = {
     solve: () => doorOpened(room),
     toast,
@@ -215,31 +245,31 @@ function roomScreen() {
   mount(h('main', { class: 'screen room' },
     h('header', { class: 'room-head' },
       h('div', {},
-        h('div', { class: 'room-num' }, `Room ${state.room + 1} of ${game.length}`),
-        h('h2', {}, room.flavor.room)),
-      h('button', { class: 'icon-btn', onclick: () => menu(room, isSolver), 'aria-label': 'Menu' }, '⋯')),
+        h('div', { class: 'room-num' }, t('roomOf', state.room + 1, game.length)),
+        h('h2', {}, roomName)),
+      h('button', { class: 'icon-btn', onclick: () => menu(room, isSolver), 'aria-label': t('menu') }, '⋯')),
     progress,
-    h('p', { class: 'flavor' }, room.flavor.text),
+    h('p', { class: 'flavor' }, flavorText),
     h('div', { class: `role-line ${isSolver ? 'solver' : 'guide'}` },
-      h('strong', {}, isSolver ? '🔧 You work the mechanism' : '📜 You hold the notes'),
+      h('strong', {}, isSolver ? t('solverRole') : t('guideRole')),
       h('span', {}, isSolver ? P.solverHint(room.data) : P.guideHint(room.data))),
     body,
-    !isSolver && h('button', { class: 'btn follow', onclick: () => confirmDoor(room) }, 'My partner opened the door →')));
+    !isSolver && h('button', { class: 'btn follow', onclick: () => confirmDoor(room) }, t('partnerOpened'))));
 }
 
 function doorOpened(room, skipped = false) {
   if (!skipped) audio.success();
   overlay(
-    h('h2', {}, skipped ? 'You squeeze through a side door.' : 'The door swings open!'),
-    h('p', {}, 'A sign glows on the door frame. Tell your partner what it is so they can follow you:'),
+    h('h2', {}, skipped ? t('sideDoor') : t('doorOpen')),
+    h('p', {}, t('signGlows')),
     h('div', { class: 'big-sign' }, shapeSvg(room.door.shape, room.door.color, { size: 120 })),
     h('p', { class: 'sign-name' }, signName(room.door)),
-    h('button', { class: 'btn primary', onclick: advance }, state.room + 1 >= game.length ? 'Step outside →' : 'Step through →'));
+    h('button', { class: 'btn primary', onclick: advance }, state.room + 1 >= game.length ? t('stepOutside') : t('stepThrough')));
 }
 
 function confirmDoor(room) {
   overlay(
-    h('h2', {}, 'Which sign glows on your partner\'s door?'),
+    h('h2', {}, t('whichSign')),
     h('div', { class: 'sign-choices' }, room.doorChoices.map((sg) => {
       const b = h('button', { class: 'sign-btn' }, signTile(sg, 56));
       b.addEventListener('click', () => {
@@ -249,12 +279,12 @@ function confirmDoor(room) {
         } else {
           audio.fail();
           shake(b);
-          toast('That sign isn\'t on their door. Ask again!');
+          toast(t('wrongSign'));
         }
       });
       return b;
     })),
-    h('button', { class: 'btn ghost', onclick: closeOverlay }, 'Not yet'));
+    h('button', { class: 'btn ghost', onclick: closeOverlay }, t('notYet')));
 }
 
 function advance() {
@@ -267,78 +297,82 @@ function advance() {
 
 function menu(room, isSolver) {
   overlay(
-    h('h2', {}, 'Menu'),
-    h('button', { class: 'btn', onclick: () => helpScreen(roomScreen) }, 'How to play'),
+    h('h2', {}, t('menu')),
+    h('div', { class: 'menu-lang' }, h('span', {}, t('language')), langSwitch()),
+    h('button', { class: 'btn', onclick: () => helpScreen(roomScreen) }, t('howToPlay')),
     h('button', {
       class: 'btn',
       onclick: () => {
         if (isSolver) doorOpened(room, true);
         else confirmDoor(room);
       },
-    }, 'Skip this room'),
-    h('p', { class: 'small' }, isSolver
-      ? 'Skipping shows you the door sign. Your partner still taps it to follow you.'
-      : 'Your partner (who works the mechanism) skips the room on their phone and tells you the door sign.'),
-    h('button', { class: 'btn', onclick: () => { closeOverlay(); home(); } }, 'Back to title (progress is saved)'),
-    h('button', { class: 'btn ghost', onclick: closeOverlay }, 'Close'));
+    }, t('skipRoom')),
+    h('p', { class: 'small' }, isSolver ? t('skipSolver') : t('skipGuide')),
+    h('button', { class: 'btn', onclick: () => { closeOverlay(); home(); } }, t('backToTitle')),
+    h('button', { class: 'btn ghost', onclick: closeOverlay }, t('close')));
 }
 
 function endScreen() {
+  rerender = endScreen;
   const mins = Math.max(1, Math.round((state.finishedAt - state.startedAt) / 60000));
   mount(h('main', { class: 'screen end' },
+    langSwitch(),
     h('div', { class: 'logo' }, '🌅'),
-    h('h1', {}, 'You made it out!'),
-    h('p', { class: 'tagline' }, `Together you got through all ${game.length} rooms of Echo House in about ${mins} minute${mins > 1 ? 's' : ''}.`),
-    h('p', { class: 'center' }, 'Every code builds a different house. Fancy another?'),
-    h('button', { class: 'btn primary', onclick: () => { state = null; saveState(); createScreen(); } }, 'New game'),
-    h('button', { class: 'btn', onclick: () => { state = null; saveState(); joinScreen(); } }, 'Join a game'),
-    h('button', { class: 'btn ghost', onclick: home }, 'Title screen')));
+    h('h1', {}, t('madeIt')),
+    h('p', { class: 'tagline' }, t('endText', game.length, mins)),
+    h('p', { class: 'center' }, t('another')),
+    h('button', { class: 'btn primary', onclick: () => { state = null; saveState(); createScreen(); } }, t('newGame')),
+    h('button', { class: 'btn', onclick: () => { state = null; saveState(); joinScreen(); } }, t('joinGame')),
+    h('button', { class: 'btn ghost', onclick: home }, t('titleScreen'))));
 }
 
 function helpScreen(back = home) {
+  rerender = () => helpScreen(back);
   mount(h('main', { class: 'screen help' },
-    backBtn(back),
-    h('h2', {}, 'How to play'),
-    h('ol', {},
-      h('li', {}, 'You each need a phone, and you should be able to hear each other (same couch, or on a call).'),
-      h('li', {}, 'One of you taps ', h('strong', {}, 'New game'), ' and reads the code aloud. The other taps ', h('strong', {}, 'Join a game'), ' and types it. Pick different lanterns: Moon and Sun.'),
-      h('li', {}, 'Never look at each other\'s screen. Everything is solved by talking.'),
-      h('li', {}, 'In every room, one of you ', h('strong', {}, 'works the mechanism'), ' (keypad, levers, map…) and the other ', h('strong', {}, 'holds the notes'), ' (manual, chart, directions…). Roles swap every room.'),
-      h('li', {}, 'When the mechanism opens, a sign appears on the door. Tell your partner, who taps it to follow you into the next room.'),
-      h('li', {}, 'Stuck? The ⋯ menu lets you skip a room. There is no timer and no game over.')),
-    h('p', { class: 'small' }, 'No account, no server: the code alone builds the house on both phones. Some rooms use sound.'),
-    h('button', { class: 'btn primary', onclick: back }, 'Got it')));
+    h('div', { class: 'top-row' }, backBtn(back), langSwitch()),
+    h('h2', {}, t('howToPlay')),
+    h('ol', {}, t('help').map((item) => h('li', {}, rich(item)))),
+    h('p', { class: 'small' }, t('helpFoot')),
+    h('button', { class: 'btn primary', onclick: back }, t('gotIt'))));
 }
 
-function backBtn(fn, label = '← Back') {
+function backBtn(fn, label = t('back')) {
   return h('button', { class: 'back', onclick: fn }, label);
 }
 
 // ---------- developer gallery: open index.html?dev ----------
 
 function devScreen() {
-  const seedInput = h('input', { class: 'code-input', value: 'dev1' });
+  rerender = devScreen;
+  const seedInput = h('input', { class: 'code-input', value: params.get('seed') || 'dev1' });
   const levelSel = h('select', {}, [0, 1, 2].map((l) => h('option', { value: l }, `Level ${l}`)));
   const typeSel = h('select', {}, PUZZLE_LIST.map((p) => h('option', { value: p.id }, p.name)));
   const out = h('div', { class: 'dev-out' });
   const render = () => {
+    params.set('type', typeSel.value);
+    params.set('level', levelSel.value);
+    params.set('seed', seedInput.value);
     const P = PUZZLES[typeSel.value];
-    const data = P.generate(new RNG(seedInput.value), Number(levelSel.value));
-    const ctx = { solve: () => toast('Solved!'), toast, onCleanup: (fn) => cleanups.push(fn) };
+    const data = P.generate(new RNG(seedInput.value), Number(levelSel.value), lang());
+    const ctx = { solve: () => toast(t('solved')), toast, onCleanup: (fn) => cleanups.push(fn) };
     out.replaceChildren(
-      h('section', {}, h('h3', {}, '🔧 Mechanism'), h('p', { class: 'small' }, P.solverHint(data)), P.renderSolver(data, ctx)),
-      h('section', {}, h('h3', {}, '📜 Notes'), h('p', { class: 'small' }, P.guideHint(data)), P.renderGuide(data, ctx)),
+      h('section', {}, h('h3', {}, t('solverRole')), h('p', { class: 'small' }, P.solverHint(data)), P.renderSolver(data, ctx)),
+      h('section', {}, h('h3', {}, t('guideRole')), h('p', { class: 'small' }, P.guideHint(data)), P.renderGuide(data, ctx)),
       h('details', {}, h('summary', {}, 'Answer'), h('pre', {}, JSON.stringify(P.answer(data)))));
   };
   [seedInput, levelSel, typeSel].forEach((el) => el.addEventListener('change', render));
   document.body.classList.add('dev');
-  mount(h('main', { class: 'screen' }, h('h2', {}, 'Puzzle gallery'), h('div', { class: 'row' }, typeSel, levelSel, seedInput), out));
+  mount(h('main', { class: 'screen' },
+    h('div', { class: 'top-row' }, h('h2', {}, 'Puzzle gallery'), langSwitch()),
+    h('div', { class: 'row' }, typeSel, levelSel, seedInput), out));
   if (params.get('type')) typeSel.value = params.get('type');
   if (params.get('level')) levelSel.value = params.get('level');
   render();
 }
 
 const params = new URLSearchParams(location.search);
+if (LANGS.includes(params.get('lang'))) setLang(params.get('lang'));
+applyLang();
 const joinCode = normalizeCode(params.get('join'));
 if (params.has('dev')) devScreen();
 else if (joinCode) {

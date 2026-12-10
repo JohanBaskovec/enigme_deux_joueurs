@@ -4,23 +4,44 @@
 import { h, shake } from '../ui.js';
 import { note, cooldown } from '../widgets.js';
 import * as audio from '../audio.js';
+import { tr } from '../i18n.js';
 
-const SIDES = [
-  { name: 'the Mountains', icon: '⛰️' },
-  { name: 'the Sea', icon: '🌊' },
-  { name: 'the Forest', icon: '🌲' },
-  { name: 'the Desert', icon: '🏜️' },
-];
-const LANDMARKS = [
-  { name: 'Old Oak', icon: '🌳' },
-  { name: 'Cottage', icon: '🏠' },
-  { name: 'Fountain', icon: '⛲' },
-  { name: 'Tent', icon: '⛺' },
-  { name: 'Sunflower', icon: '🌻' },
-  { name: 'Statue', icon: '🗿' },
-  { name: 'Mushroom', icon: '🍄' },
-  { name: 'Anchor', icon: '⚓' },
-];
+const SIDE_ICONS = ['⛰️', '🌊', '🌲', '🏜️'];
+const LANDMARK_ICONS = ['🌳', '🏠', '⛲', '⛺', '🌻', '🗿', '🍄', '⚓'];
+
+const T = {
+  en: {
+    // [label, "toward …"]
+    sides: [['Mountains', 'the Mountains'], ['Sea', 'the Sea'], ['Forest', 'the Forest'], ['Desert', 'the Desert']],
+    // [name, "start at …"]
+    landmarks: [['Old Oak', 'the Old Oak'], ['Cottage', 'the Cottage'], ['Fountain', 'the Fountain'], ['Tent', 'the Tent'],
+      ['Sunflower', 'the Sunflower'], ['Statue', 'the Statue'], ['Mushroom', 'the Mushroom'], ['Anchor', 'the Anchor']],
+    start: (lm) => `Start at ${lm}.`,
+    walk: (n, side) => `Walk ${n} step${n > 1 ? 's' : ''} toward ${side}.`,
+    dig: 'Dig right there.',
+    solver: 'You have the map. Your partner has directions that mention landmarks and the edges of the map. Follow them square by square, tap the spot and dig.',
+    guide: 'You have the old directions. Your partner has the map. Read the directions to them; one step is one square.',
+    tapFirst: 'Tap a square first.',
+    wrong: 'Just dirt, and a rather surprised worm.',
+    digBtn: 'Dig here',
+    directions: 'Directions',
+  },
+  fr: {
+    sides: [['Montagnes', 'les Montagnes'], ['Mer', 'la Mer'], ['Forêt', 'la Forêt'], ['Désert', 'le Désert']],
+    landmarks: [['Vieux chêne', 'du Vieux chêne'], ['Chaumière', 'de la Chaumière'], ['Fontaine', 'de la Fontaine'],
+      ['Tente', 'de la Tente'], ['Tournesol', 'du Tournesol'], ['Statue', 'de la Statue'], ['Champignon', 'du Champignon'],
+      ['Ancre', 'de l\'Ancre']],
+    start: (lm) => `Pars ${lm}.`,
+    walk: (n, side) => `Fais ${n} pas vers ${side}.`,
+    dig: 'Creuse juste là.',
+    solver: 'Tu as la carte. Ton partenaire a des indications qui parlent de repères et des bords de la carte. Suis-les case par case, touche l\'endroit et creuse.',
+    guide: 'Tu as les vieilles indications. Ton partenaire a la carte. Lis-lui les indications ; un pas correspond à une case.',
+    tapFirst: 'Touche d\'abord une case.',
+    wrong: 'Juste de la terre, et un ver de terre très surpris.',
+    digBtn: 'Creuser ici',
+    directions: 'Indications',
+  },
+};
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // N E S W (map edges top/right/bottom/left)
 
 function generate(rng, level) {
@@ -68,22 +89,25 @@ function generate(rng, level) {
 const answer = (d) => d.target;
 const check = (d, cell) => cell[0] === d.target[0] && cell[1] === d.target[1];
 
-const sideName = (d, dir) => SIDES[d.sides[dir]].name;
-const sideLabel = (d, dir) => `${SIDES[d.sides[dir]].icon} ${SIDES[d.sides[dir]].name.replace('the ', '')}`;
+const sideName = (d, dir) => tr(T).sides[d.sides[dir]][1];
+const sideLabel = (d, dir) => `${SIDE_ICONS[d.sides[dir]]} ${tr(T).sides[d.sides[dir]][0]}`;
 
 export default {
   id: 'treasure',
   name: 'Treasure map',
   flavor: [
-    { room: 'The Map Room', text: 'A big table map of the island, and a tiny shovel. The key is buried somewhere.' },
-    { room: 'The Sandbox Garden', text: 'A miniature landscape in sand, with little wooden landmarks.' },
-    { room: 'The Captain\'s Cabin', text: 'An old sea chart on the wall. Someone marked nothing with an X. Typical.' },
+    { en: ['The Map Room', 'A big table map of the island, and a tiny shovel. The key is buried somewhere.'],
+      fr: ['La Salle des cartes', 'Une grande carte de l\'île sur la table, et une toute petite pelle. La clé est enterrée quelque part.'] },
+    { en: ['The Sandbox Garden', 'A miniature landscape in sand, with little wooden landmarks.'],
+      fr: ['Le Jardin de sable', 'Un paysage miniature en sable, avec de petits repères en bois.'] },
+    { en: ['The Captain\'s Cabin', 'An old sea chart on the wall. Someone marked nothing with an X. Typical.'],
+      fr: ['La Cabine du capitaine', 'Une vieille carte marine au mur. Personne n\'a marqué de croix. Évidemment.'] },
   ],
   generate,
   answer,
   check,
-  solverHint: () => 'You have the map. Your partner has directions that mention landmarks and the edges of the map. Follow them square by square, tap the spot and dig.',
-  guideHint: () => 'You have the old directions. Your partner has the map. Read the directions to them; one step is one square.',
+  solverHint: () => tr(T).solver,
+  guideHint: () => tr(T).guide,
 
   renderSolver(d, ctx) {
     let sel = null;
@@ -92,7 +116,7 @@ export default {
     for (let y = 0; y < d.n; y++) {
       for (let x = 0; x < d.n; x++) {
         const lm = d.landmarks.find((l) => l.x === x && l.y === y);
-        const c = h('button', { class: `tcell${lm ? ' lm' : ''}` }, lm ? LANDMARKS[lm.kind].icon : '');
+        const c = h('button', { class: `tcell${lm ? ' lm' : ''}` }, lm ? LANDMARK_ICONS[lm.kind] : '');
         c.addEventListener('click', () => {
           audio.unlock();
           audio.click();
@@ -108,7 +132,7 @@ export default {
       class: 'btn primary',
       onclick: () => {
         if (!sel) {
-          ctx.toast('Tap a square first.');
+          ctx.toast(tr(T).tapFirst);
           return;
         }
         if (check(d, sel)) {
@@ -117,10 +141,10 @@ export default {
         }
         audio.fail();
         shake(map);
-        ctx.toast('Just dirt, and a rather surprised worm.');
+        ctx.toast(tr(T).wrong);
         cooldown(go, 2);
       },
-    }, 'Dig here');
+    }, tr(T).digBtn);
     return h('div', { class: 'puzzle treasure' },
       h('div', { class: 'tframe' },
         h('div', { class: 'tside top' }, sideLabel(d, 0)),
@@ -128,18 +152,18 @@ export default {
         map,
         h('div', { class: 'tside right' }, h('span', {}, sideLabel(d, 1))),
         h('div', { class: 'tside bottom' }, sideLabel(d, 2))),
-      h('div', { class: 'legend' }, d.landmarks.map((l) => h('span', {}, `${LANDMARKS[l.kind].icon} ${LANDMARKS[l.kind].name}`))),
+      h('div', { class: 'legend' }, d.landmarks.map((l) => h('span', {}, `${LANDMARK_ICONS[l.kind]} ${tr(T).landmarks[l.kind][0]}`))),
       go);
   },
 
   renderGuide(d) {
-    const lm = LANDMARKS[d.landmarks[d.start].kind];
+    const L = tr(T);
     return note(
-      h('h3', {}, 'Directions'),
+      h('h3', {}, L.directions),
       h('ol', { class: 'directions' },
-        h('li', {}, `Start at the ${lm.name}.`),
-        d.steps.map((st) => h('li', {}, `Walk ${st.count} step${st.count > 1 ? 's' : ''} toward ${sideName(d, st.dir)}.`)),
-        h('li', {}, 'Dig right there.')),
+        h('li', {}, L.start(L.landmarks[d.landmarks[d.start].kind][1])),
+        d.steps.map((st) => h('li', {}, L.walk(st.count, sideName(d, st.dir)))),
+        h('li', {}, L.dig)),
     );
   },
 };

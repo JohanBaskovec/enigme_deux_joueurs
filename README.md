@@ -1,4 +1,6 @@
-# Echo House 🏮
+# Echo House 🏮 · La Maison aux Échos
+
+*Available in English and French · Disponible en anglais et en français.*
 
 A cozy, cooperative puzzle / escape game for **two players, each on their own phone**.
 You never look at each other's screen. Every room splits the information between you,
@@ -10,6 +12,9 @@ so you can only get out by talking.
 - **Randomly generated, always solvable.** Every code builds a different house from
   10 kinds of puzzle, each with its own procedural generator and difficulty ramp.
 - **Chill.** No timer, no game over, a skip button if you're stuck.
+- **English and French.** Each phone picks its own language (auto-detected, with an
+  EN | FR switch on the title screen and in the menu). The two players can even use
+  different languages in the same game.
 
 ## How a game works
 
@@ -24,6 +29,16 @@ so you can only get out by talking.
    who taps the matching sign to follow. Both phones stay in step without any network.
 
 Progress is saved on each phone, so reloading or locking the screen is fine.
+
+### Languages
+
+The generated house is pure data; all text is written at display time, so the
+interface language never changes the house. The one exception is the grid cipher's
+secret word, which is a real word in the **house's** language. That language comes from
+the code word: French games get French code words (`LUNE-527`), English games English
+ones (`FERN-527`), so both phones always agree. A new game uses the creator's language.
+Codes can be typed with or without accents. Add `?lang=fr` or `?lang=en` to the URL to
+force a language.
 
 ## The puzzles
 
@@ -67,18 +82,22 @@ npm test
 
 Generates hundreds of puzzles of every type and level and checks that each one is
 solvable, that puzzles that must have a unique answer do (levers, split clues), that
-glyphs are clearly distinct, and that the same code always builds the same house.
+glyphs are clearly distinct, that the same code always builds the same house (whatever
+the interface language), and that every text exists in both languages.
 
 ## Adding a puzzle
 
 Create `js/puzzles/<name>.js` exporting an object with:
 
-- `id`, `name`, `flavor` (room names and short texts)
-- `generate(rng, level)` → plain JSON data. Use **only** the seeded `rng` (never
+- `id`, `name`, `flavor`: a list of `{ en: [roomName, text], fr: [roomName, text] }`
+- `generate(rng, level, houseLang)` → plain JSON data, no sentences (`houseLang` is only
+  needed if the puzzle uses real words). Use **only** the seeded `rng` (never
   `Math.random`), and avoid `Math.sin`/`cos`/… when making decisions, so both phones
   generate exactly the same thing.
 - `answer(data)` and `check(data, answer)` (used by the tests)
 - `solverHint(data)`, `guideHint(data)`
+- all text in a `T = { en: {...}, fr: {...} }` table read with `tr(T)` from
+  `js/i18n.js` (which also has shared helpers like `colorName`, `shapeName`, `signName`)
 - `renderSolver(data, ctx)` and `renderGuide(data, ctx)` → DOM elements. Call
   `ctx.solve()` when the solver succeeds; `ctx.toast(msg)` for feedback.
 
