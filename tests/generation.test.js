@@ -11,6 +11,8 @@ import { glyphDistance } from '../js/puzzles/glyphs.js';
 import { lampsFor } from '../js/puzzles/levers.js';
 import { clueText } from '../js/puzzles/clues.js';
 import { WORDS, _readings } from '../js/puzzles/cipher.js';
+import { _countSolutions, _peers } from '../js/puzzles/mosaic.js';
+import { _trace } from '../js/puzzles/laser.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
 const CODE_WORDS = CODE_WORDS_EN;
@@ -341,4 +343,42 @@ test('building a long house is fast', () => {
   for (let i = 0; i < 20; i++) buildGame(`OWL-${101 + i * 3}`);
   const per = (performance.now() - t0) / 40;
   assert.ok(per < 400, `${per.toFixed(0)} ms per house`);
+});
+
+test('waterworks: solvable, but not by opening everything or by luck', () => {
+  for (let i = 0; i < 90; i++) {
+    const P = PUZZLES.pipes;
+    const d = P.generate(new RNG(`pi${i}`), i % 3);
+    const v = d.valves.length;
+    let sols = 0;
+    for (let m = 0; m < 1 << v; m++) if (P.check(d, m)) sols++;
+    assert.ok(sols >= 1 && sols <= (1 << v) / 12, `${sols} solutions out of ${1 << v}`);
+    assert.ok(!P.check(d, 0) && !P.check(d, (1 << v) - 1));
+    assert.ok(d.outlets.some((o) => o.wet) && d.outlets.some((o) => !o.wet));
+  }
+});
+
+test('mosaic: the two halves together give exactly one mosaic, neither alone does', () => {
+  for (let i = 0; i < 60; i++) {
+    const d = PUZZLES.mosaic.generate(new RNG(`mo${i}`), i % 3);
+    const P = _peers(d.n);
+    // The solution is a valid mosaic.
+    d.solution.forEach((v, k) => assert.ok(P[k].every((j) => d.solution[j] !== v)));
+    const only = (cells) => d.solution.map((v, k) => (cells.includes(k) ? v : -1));
+    assert.equal(_countSolutions(only([...d.mine, ...d.theirs]), d.n, P), 1);
+    assert.ok(_countSolutions(only(d.mine), d.n, P) > 1, 'solver alone is not enough');
+    assert.ok(_countSolutions(only(d.theirs), d.n, P) > 1, 'guide alone is not enough');
+    assert.equal(d.mine.filter((c) => d.theirs.includes(c)).length, 0);
+  }
+});
+
+test('crystal beam: the planned mirrors light every crystal, the bare beam does not', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const d = PUZZLES.laser.generate(new RNG(`la${i}`), i % 3);
+    assert.equal(Object.keys(d.sol).length, d.budget);
+    assert.ok(PUZZLES.laser.check(d, d.sol));
+    const bare = _trace(d, {}).cells;
+    assert.ok(!d.gems.every((g) => bare.includes(g)));
+    assert.ok(!d.gems.some((g) => d.pillars.includes(g)));
+  }
 });
