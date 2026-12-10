@@ -5,7 +5,7 @@ import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 
 // Bump when generation changes: the lobby fingerprint then differs, so two
 // phones running different versions notice right away.
-export const VERSION = '11';
+export const VERSION = '12';
 
 export const LENGTHS = [5, 8, 12];
 

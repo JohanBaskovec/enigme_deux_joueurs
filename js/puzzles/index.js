@@ -26,11 +26,16 @@ import mail from './mail.js';
 import theatre from './theatre.js';
 import keepers from './keepers.js';
 import fireflies from './fireflies.js';
+import balloon from './balloon.js';
+import riddles from './riddles.js';
+import birds from './birds.js';
+import rowing from './rowing.js';
 
 export const PUZZLE_LIST = [
   glyphs, maze, constellation, mechanism, cabinets, treasure, clues,
   clocks, shelf, stencil, folding, lighthouse,
   pipes, laser, rover, safe, pans, duet, sink, panels,
   etch, mail, theatre, keepers, fireflies,
+  balloon, riddles, birds, rowing,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

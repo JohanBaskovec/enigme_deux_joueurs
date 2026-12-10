@@ -20,6 +20,10 @@ import { step as duetStep } from '../js/puzzles/duet.js';
 import { chuteFor, ruleFor } from '../js/puzzles/mail.js';
 import { shadow, turned } from '../js/puzzles/theatre.js';
 import { glowing } from '../js/puzzles/fireflies.js';
+import { step as balloonStep, layerAt, inField, overWay, SPEED as BALLOON_SPEED } from '../js/puzzles/balloon.js';
+import { ITEMS as RIDDLES } from '../js/puzzles/riddles.js';
+import { distinct, SYLLABLES } from '../js/puzzles/birds.js';
+import { buoys, crosses, step as rowStep } from '../js/puzzles/rowing.js';
 import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
@@ -613,4 +617,142 @@ test('connection codes: SDP packing keeps what is needed to connect, and stays s
   assert.equal(fresh.elapsed, null);
   assert.deepEqual(parsePayload(answerPayload('FERN-527', packed)), { kind: 'answer', code: 'FERN-527', sdp: packed });
   for (const junk of ['', 'hello', 'EH1~X~1', 'https://example.com']) assert.equal(parsePayload(junk), null);
+});
+
+test('hot-air balloon: a crew with a plan always reaches the cottage and lands in the field', () => {
+  const DIRS = [[0, -1], [0.71, -0.71], [1, 0], [0.71, 0.71], [0, 1], [-0.71, 0.71], [-1, 0], [-0.71, -0.71]];
+  let longest = 0;
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.balloon.generate(new RNG(`bl${i}`), level, 'en');
+    const K = d.winds.length;
+    assert.equal(K, [3, 4, 5][level]);
+    assert.equal(new Set(d.winds.map((w) => w.dir)).size, K, 'every layer blows another way');
+    // The plan a careful crew would make: ride layer a for a while, then
+    // layer b, then (for the field) vent down. The wind doesn't depend on
+    // where the balloon is, so the times can be solved exactly.
+    const run = (st, legs, watch) => {
+      let p = st;
+      let t = 0;
+      let way = false;
+      const tick = () => {
+        p = balloonStep(d, p, 0.05);
+        t += 0.05;
+        if (p.x < 1 || p.y < 1 || p.x > 99 || p.y > 99) throw new Error('out');
+        if (watch && overWay(d, p)) way = true;
+      };
+      for (const [layer, secs = 0] of legs) {
+        p = { ...p, target: layer };
+        while (p.alt !== layer) tick();
+        for (let k = 0; k < Math.round(secs * 20); k++) tick();
+      }
+      return { p, t, way };
+    };
+    const plan = (st, goal, land) => {
+      let best = null;
+      // Zigzagging (a, b, a, b…) keeps long legs away from the edges.
+      for (let n = 1; n <= 3; n++) for (let a = 1; a <= K; a++) {
+        for (let b = 1; b <= K; b++) {
+          if (n > 1 && a === b) continue;
+          const pattern = (ta, tb) => { const legs = []; for (let k = 0; k < n; k++) legs.push([a, ta / n], [b, tb / n]); return land ? [...legs, [0]] : legs; };
+          const va = DIRS[d.winds[a - 1].dir].map((v) => v * d.winds[a - 1].speed * BALLOON_SPEED);
+          const vb = DIRS[d.winds[b - 1].dir].map((v) => v * d.winds[b - 1].speed * BALLOON_SPEED);
+          let base;
+          try { base = run(st, pattern(0, 0)).p; } catch { continue; }
+          const rx = goal[0] - base.x;
+          const ry = goal[1] - base.y;
+          const det = va[0] * vb[1] - va[1] * vb[0];
+          let ta; let tb;
+          if (a === b || Math.abs(det) < 1e-9) {
+            ta = (rx * va[0] + ry * va[1]) / (va[0] ** 2 + va[1] ** 2);
+            tb = 0;
+            if (Math.hypot(rx - ta * va[0], ry - ta * va[1]) > 2) continue;
+          } else {
+            ta = (rx * vb[1] - ry * vb[0]) / det;
+            tb = (va[0] * ry - va[1] * rx) / det;
+          }
+          if (ta < 0 || tb < 0) continue;
+          const legs = pattern(ta, tb);
+          let r;
+          try { r = run(st, legs, !land); } catch { continue; }
+          const ok = land ? inField(d, r.p) : r.way;
+          if (ok && (!best || r.t < best.r.t)) best = { legs, r };
+        }
+      }
+      return best;
+    };
+    const st = { x: d.start[0], y: d.start[1], alt: 0, target: 0 };
+    let total = 0;
+    let at = st;
+    if (d.way) {
+      const p1 = plan(at, d.way, false);
+      assert.ok(p1, `seed ${i} level ${level}: no way to the cottage`);
+      at = p1.r.p;
+      total += p1.r.t;
+    }
+    const p2 = plan(at, d.field, true);
+    assert.ok(p2, `seed ${i} level ${level}: no way to the field`);
+    assert.equal(p2.r.p.alt, 0);
+    total += p2.r.t;
+    longest = Math.max(longest, total);
+  }
+  assert.ok(longest < 120, `longest flight ${longest} s`);
+  assert.equal(layerAt(0.3), 0);
+  assert.equal(layerAt(1.4), 1);
+});
+
+test("sphinx's riddles: every riddle in both languages, answers on the shelf", () => {
+  assert.equal(new Set(RIDDLES.map((r) => r[0])).size, RIDDLES.length);
+  for (const [e, en, fr] of RIDDLES) assert.ok(e && en.length > 20 && fr.length > 20, e);
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.riddles.generate(new RNG(`rd${i}`), level, 'en');
+    assert.equal(d.riddles.length, [3, 4, 5][level]);
+    assert.equal(new Set(d.shelf).size, d.shelf.length);
+    assert.ok(d.riddles.every((r) => d.shelf.includes(r)));
+    assert.ok(PUZZLES.riddles.check(d, [...d.riddles].reverse()));
+    assert.ok(!PUZZLES.riddles.check(d, d.shelf.slice(0, d.riddles.length).some((x) => !d.riddles.includes(x)) ? d.shelf.slice(0, d.riddles.length) : [-1]));
+  }
+});
+
+test('dawn chorus: every song in the field guide can be told apart', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.birds.generate(new RNG(`bd${i}`), level, 'en');
+    assert.equal(d.songs.length, [5, 7, 9][level]);
+    assert.equal(d.singers.length, [2, 3, 4][level]);
+    assert.equal(new Set(d.singers).size, d.singers.length);
+    assert.equal(new Set(d.names).size, d.names.length);
+    for (const sg of d.songs) {
+      assert.ok(sg.length >= 3 && sg.length <= 5 && sg.every((x) => SYLLABLES.includes(x)));
+      sg.forEach((x, k) => k && x !== 'chip' && assert.notEqual(x, sg[k - 1], 'no two equal whistles in a row'));
+    }
+    for (let a = 0; a < d.songs.length; a++) for (let b = a + 1; b < d.songs.length; b++) assert.ok(distinct(d.songs[a], d.songs[b]));
+    assert.ok(PUZZLES.birds.check(d, PUZZLES.birds.answer(d)));
+    assert.ok(!PUZZLES.birds.check(d, [...PUZZLES.birds.answer(d)].reverse()));
+  }
+});
+
+test('rowing boat: gates, rocks and sandbanks keep clear of each other; strokes steer', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.rowing.generate(new RNG(`rw${i}`), level, 'en');
+    assert.equal(d.gates.length, [3, 4, 5][level]);
+    assert.deepEqual([...d.order].sort(), d.gates.map((_, k) => k));
+    for (const g of d.gates) {
+      for (const p of buoys(g)) assert.ok(p[0] > 4 && p[0] < 96 && p[1] > 4 && p[1] < 126);
+      for (const sh of d.shoals) assert.ok(Math.hypot(sh[0] - g.c[0], sh[1] - g.c[1]) >= 17);
+      for (const r of d.rocks) assert.ok(Math.hypot(r.c[0] - g.c[0], r.c[1] - g.c[1]) >= r.r + 15);
+    }
+  }
+  assert.ok(crosses([0, -1], [0, 1], [-1, 0], [1, 0]));
+  assert.ok(!crosses([0, -1], [0, -0.5], [-1, 0], [1, 0]));
+  assert.ok(!crosses([2, -1], [2, 1], [-1, 0], [1, 0]));
+  // Two oars together go straight; one alone turns.
+  const d = { rocks: [], gates: [] };
+  let both = { x: 50, y: 100, a: 0, v: 14, w: 0 };
+  let left = { x: 50, y: 100, a: 0, v: 7, w: 1.1 };
+  for (let k = 0; k < 60; k++) { both = rowStep(d, both, 0.033); left = rowStep(d, left, 0.033); }
+  assert.ok(Math.abs(both.x - 50) < 1e-9 && both.y < 90);
+  assert.ok(left.a > 0.3 && left.x > 50, 'the left oar turns the boat to the right');
 });

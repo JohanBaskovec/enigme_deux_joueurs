@@ -11,7 +11,7 @@ so you can only get out by talking.
   no account. The whole house is generated from the game's code, identically on both
   phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  25 kinds of puzzle, each with its own procedural generator and difficulty ramp. Some
+  29 kinds of puzzle, each with its own procedural generator and difficulty ramp. Some
   happen in real time, on both phones at once.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
   *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3), and how many
@@ -114,6 +114,10 @@ force a language.
 | The twin keepers *(real time)* | The fox, and a castle of coloured doors and plates | The owl, same castle: each player moves their own keeper |
 | Firefly night *(real time)* | A dark meadow to tap, and the colours the jar needs | The fireflies glowing, live, and their colours |
 | Twin lever panels *(real time)* | Half the levers, which lamps must glow, the wiring of the partner's levers, a key | The other half of the levers, the wiring of the solver's levers, the second key |
+| The hot-air balloon *(real time)* | The countryside from above, and the vent (down one layer) | The wind chart (each layer of air blows another way, turning with height) and the burner (up one layer): ride the winds over the cottage and down into the field |
+| The sphinx's riddles | A shelf of objects to tap | The riddles (in both languages); every answer is on the shelf |
+| The dawn chorus | Birds singing in the garden (only this phone plays them) and a logbook of names | The field guide: each bird's song drawn as a sonogram (rising/falling whistles, high/low notes, trills, chips) |
+| The rowing boat *(real time)* | The left oar, and the order of the buoy gates | The right oar, and the sandbanks hidden under the water. Pull together to go straight, alone to turn |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 
