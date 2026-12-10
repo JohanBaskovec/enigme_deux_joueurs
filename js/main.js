@@ -1,5 +1,5 @@
 import { h, shake } from './ui.js';
-import { buildGame, normalizeCode, randomCode, codeLength, LENGTHS, ROLES } from './game.js';
+import { buildGame, normalizeCode, randomCode, codeLength, codeMinutes, LENGTHS, TIME_PER_ROOM, ROLES } from './game.js';
 import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 import { shapeSvg } from './art.js';
 import { t, tr, lang, setLang, signName, LANGS } from './i18n.js';
@@ -10,7 +10,11 @@ const STORE = 'echo-house:v1';
 const app = document.getElementById('app');
 let state = loadState(); // { code, role, room, startedAt, finishedAt }
 let game = null;
+// Cleanups of the screen on display, and of the screen being built (screens
+// are built before they are mounted, so the two must not be mixed).
 let cleanups = [];
+let nextCleanups = [];
+const onCleanup = (fn) => nextCleanups.push(fn);
 let rerender = () => {}; // redraws the current screen (after a language change)
 
 function loadState() {
@@ -29,7 +33,8 @@ function saveState() {
 
 function mount(...children) {
   cleanups.forEach((f) => f());
-  cleanups = [];
+  cleanups = nextCleanups;
+  nextCleanups = [];
   closeOverlay();
   const t = document.querySelector('.toast');
   if (t) t.classList.remove('show');
@@ -119,7 +124,7 @@ function home() {
     h('p', { class: 'tagline' }, t('tagline')),
     saved && h('button', { class: 'btn primary', onclick: resume },
       state.finishedAt ? t('seeResults', state.code) : t('continue', state.code, Math.min(state.room + 1, codeLength(state.code)))),
-    h('button', { class: `btn ${saved ? '' : 'primary'}`, onclick: createScreen }, t('newGame')),
+    h('button', { class: `btn ${saved ? '' : 'primary'}`, onclick: () => createScreen() }, t('newGame')),
     h('button', { class: 'btn', onclick: joinScreen }, t('joinGame')),
     h('button', { class: 'btn ghost', onclick: () => helpScreen() }, t('howToPlay'))));
 }
@@ -131,17 +136,27 @@ function resume() {
   else lobby();
 }
 
-function createScreen() {
-  rerender = createScreen;
+function createScreen(lengthIdx = 1, timeIdx = 0) {
+  rerender = () => createScreen(lengthIdx, timeIdx);
+  const group = (options, selected, pick) => h('div', { class: 'choices' }, options.map(([title, sub], i) => h('button', {
+    class: `btn choice${i === selected ? ' selected' : ''}`,
+    'aria-pressed': i === selected ? 'true' : 'false',
+    onclick: () => pick(i),
+  }, h('strong', {}, title), h('small', {}, sub))));
   mount(h('main', { class: 'screen' },
     backBtn(home),
     h('h2', {}, t('newGame')),
-    h('p', {}, t('howBig')),
-    LENGTHS.map((n, i) => h('button', {
-      class: 'btn choice',
+    h('h3', {}, t('houseSize')),
+    group(LENGTHS.map((n, i) => [`${t('sizes')[i]} · ${t('rooms', n)}`, t('durations')[i]]), lengthIdx,
+      (i) => createScreen(i, timeIdx)),
+    h('h3', {}, t('timeLimit')),
+    group(TIME_PER_ROOM.map((perRoom, i) => [t('timeNames')[i], t('timeDesc', perRoom * LENGTHS[lengthIdx])]), timeIdx,
+      (i) => createScreen(lengthIdx, i)),
+    h('button', {
+      class: 'btn primary',
       // The house's content language follows the creator's language.
-      onclick: () => roleScreen(randomCode(i, lang()), true),
-    }, h('strong', {}, `${t('sizes')[i]} · ${t('rooms', n)}`), h('small', {}, t('durations')[i])))));
+      onclick: () => roleScreen(randomCode(lengthIdx, timeIdx, lang()), true),
+    }, t('create'))));
 }
 
 function joinScreen() {
@@ -182,10 +197,10 @@ function roleScreen(code, isCreator) {
     lobby();
   };
   mount(h('main', { class: 'screen' },
-    backBtn(isCreator ? createScreen : joinScreen),
+    backBtn(isCreator ? () => createScreen() : joinScreen),
     h('h2', {}, isCreator ? t('readCode') : t('code')),
     h('div', { class: 'big-code' }, code),
-    h('p', { class: 'center small' }, t('rooms', codeLength(code))),
+    h('p', { class: 'center small' }, `${t('rooms', codeLength(code))} · ${t('limitLabel', codeMinutes(code))}`),
     isCreator && navigator.share && h('button', {
       class: 'btn ghost',
       onclick: () => {
@@ -210,7 +225,9 @@ function lobby() {
     h('div', { class: 'big-code small-code' }, state.code),
     h('p', {}, t('checkSigns')),
     h('div', { class: 'signs' }, game.fingerprint.map((sg) => signTile(sg, 48))),
-    h('div', { class: 'note tips' }, h('p', {}, t('tip1')), h('p', {}, t('tip2')), h('p', {}, t('tip3'))),
+    h('p', { class: 'center small' }, `${t('rooms', game.length)} · ${t('limitLabel', game.minutes)}`),
+    h('div', { class: 'note tips' }, h('p', {}, t('tip1')), h('p', {}, t('tip2')),
+      h('p', {}, game.minutes ? t('tip3Timed', game.minutes) : t('tip3'))),
     h('button', {
       class: 'btn primary',
       onclick: () => {
@@ -222,7 +239,58 @@ function lobby() {
     }, t('enter'))));
 }
 
+// ---------- time limit ----------
+
+/** When the clock runs out (ms timestamp), or null without a limit. */
+function deadline() {
+  if (!game || !game.minutes || !state || !state.startedAt || state.timerOff) return null;
+  return state.startedAt + game.minutes * 60000;
+}
+
+const fmtTime = (ms) => {
+  const sec = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+};
+
+let doorShowing = false; // don't interrupt a door sign with the time-up screen
+
+function timerChip() {
+  if (!deadline()) return null;
+  const el = h('div', { class: 'timer', role: 'timer', 'aria-label': t('timeLeft') });
+  const tick = () => {
+    const left = deadline() - Date.now();
+    el.textContent = `⏳ ${fmtTime(left)}`;
+    el.classList.toggle('urgent', left < 60000);
+    if (left <= 0 && !doorShowing) {
+      clearInterval(iv);
+      timeUp();
+    }
+  };
+  const iv = setInterval(tick, 1000);
+  onCleanup(() => clearInterval(iv));
+  setTimeout(tick, 0);
+  return el;
+}
+
+function timeUp() {
+  audio.fail();
+  overlay(
+    h('div', { class: 'logo' }, '🕯️'),
+    h('h2', {}, t('timeUp')),
+    h('p', {}, t('timeUpText')),
+    h('button', {
+      class: 'btn primary',
+      onclick: () => {
+        state.timerOff = true;
+        saveState();
+        roomScreen();
+      },
+    }, t('keepPlaying')),
+    h('button', { class: 'btn ghost', onclick: () => { closeOverlay(); home(); } }, t('backToTitle')));
+}
+
 function roomScreen() {
+  doorShowing = false;
   rerender = roomScreen;
   const room = game.rooms[state.room];
   if (!room) {
@@ -236,7 +304,7 @@ function roomScreen() {
   const ctx = {
     solve: () => doorOpened(room),
     toast,
-    onCleanup: (fn) => cleanups.push(fn),
+    onCleanup,
   };
   const body = isSolver ? P.renderSolver(room.data, ctx) : P.renderGuide(room.data, ctx);
   const progress = h('div', { class: 'progress' },
@@ -247,7 +315,9 @@ function roomScreen() {
       h('div', {},
         h('div', { class: 'room-num' }, t('roomOf', state.room + 1, game.length)),
         h('h2', {}, roomName)),
-      h('button', { class: 'icon-btn', onclick: () => menu(room, isSolver), 'aria-label': t('menu') }, '⋯')),
+      h('div', { class: 'head-right' },
+        timerChip(),
+        h('button', { class: 'icon-btn', onclick: () => menu(room, isSolver), 'aria-label': t('menu') }, '⋯'))),
     progress,
     h('p', { class: 'flavor' }, flavorText),
     h('div', { class: `role-line ${isSolver ? 'solver' : 'guide'}` },
@@ -258,6 +328,7 @@ function roomScreen() {
 }
 
 function doorOpened(room, skipped = false) {
+  doorShowing = true;
   if (!skipped) audio.success();
   overlay(
     h('h2', {}, skipped ? t('sideDoor') : t('doorOpen')),
@@ -320,6 +391,10 @@ function endScreen() {
     h('div', { class: 'logo' }, '🌅'),
     h('h1', {}, t('madeIt')),
     h('p', { class: 'tagline' }, t('endText', game.length, mins)),
+    game.minutes > 0 && h('p', { class: 'center' }, (() => {
+      const spare = state.startedAt + game.minutes * 60000 - state.finishedAt;
+      return state.timerOff || spare <= 0 ? t('endLate') : t('endSpare', fmtTime(spare));
+    })()),
     h('p', { class: 'center' }, t('another')),
     h('button', { class: 'btn primary', onclick: () => { state = null; saveState(); createScreen(); } }, t('newGame')),
     h('button', { class: 'btn', onclick: () => { state = null; saveState(); joinScreen(); } }, t('joinGame')),
@@ -354,7 +429,7 @@ function devScreen() {
     params.set('seed', seedInput.value);
     const P = PUZZLES[typeSel.value];
     const data = P.generate(new RNG(seedInput.value), Number(levelSel.value), lang());
-    const ctx = { solve: () => toast(t('solved')), toast, onCleanup: (fn) => cleanups.push(fn) };
+    const ctx = { solve: () => toast(t('solved')), toast, onCleanup };
     out.replaceChildren(
       h('section', {}, h('h3', {}, t('solverRole')), h('p', { class: 'small' }, P.solverHint(data)), P.renderSolver(data, ctx)),
       h('section', {}, h('h3', {}, t('guideRole')), h('p', { class: 'small' }, P.guideHint(data)), P.renderGuide(data, ctx)),
@@ -362,12 +437,12 @@ function devScreen() {
   };
   [seedInput, levelSel, typeSel].forEach((el) => el.addEventListener('change', render));
   document.body.classList.add('dev');
-  mount(h('main', { class: 'screen' },
-    h('div', { class: 'top-row' }, h('h2', {}, 'Puzzle gallery'), langSwitch()),
-    h('div', { class: 'row' }, typeSel, levelSel, seedInput), out));
   if (params.get('type')) typeSel.value = params.get('type');
   if (params.get('level')) levelSel.value = params.get('level');
   render();
+  mount(h('main', { class: 'screen' },
+    h('div', { class: 'top-row' }, h('h2', {}, 'Puzzle gallery'), langSwitch()),
+    h('div', { class: 'row' }, typeSel, levelSel, seedInput), out));
 }
 
 const params = new URLSearchParams(location.search);

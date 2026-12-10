@@ -581,3 +581,159 @@ p { margin: 0.5em 0; }
 #app { position: relative; }
 .top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .menu-lang { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0; }
+
+/* ---------- create screen & timer ---------- */
+
+.choices { display: grid; gap: 8px; margin-bottom: 14px; }
+.choices .btn { margin: 0; }
+.btn.choice.selected { border: 2px solid var(--accent); background: var(--panel); box-shadow: 0 0 0 3px #ffffff10; }
+.btn.choice.selected strong::before { content: '✓ '; color: var(--accent); }
+.head-right { display: flex; align-items: center; gap: 8px; flex: none; }
+.timer {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.timer.urgent { color: var(--bad); border-color: var(--bad); animation: glow-red 1s ease-in-out infinite alternate; }
+@keyframes glow-red { to { box-shadow: 0 0 12px #ff8a7a88; } }
+
+/* ---------- tea clocks ---------- */
+
+.clock-wall { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.clock-wall figure { margin: 0; text-align: center; }
+.clock-wall figcaption { font-size: 0.8rem; color: var(--muted); }
+.clock-frame { stroke: #0005; stroke-width: 1.5; }
+.clock-face { fill: #fbf5e6; }
+.clock-tick { stroke: #3b3226; stroke-linecap: round; }
+.clock-num { font-size: 9px; font-weight: 700; fill: #3b3226; font-family: Georgia, serif; }
+.clock-hand { stroke: #2a2420; stroke-linecap: round; }
+.clock-pin { fill: #c24d2c; }
+.tea-clock { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: 16px; background: var(--panel); }
+.tea-clock h3 { margin: 0; }
+.clock-readout { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.stepper .key { padding: 8px 14px; }
+.stepper span { font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- balance ---------- */
+
+.scale { width: 100%; max-width: 400px; display: block; margin: 0 auto; }
+.scale-stand { stroke: #8b6a45; stroke-width: 5; fill: #8b6a45; stroke-linecap: round; stroke-linejoin: round; }
+.scale-beam { stroke: #d9ab45; stroke-width: 4; stroke-linecap: round; }
+.scale-pin { fill: #f1ece0; }
+.scale-string { stroke: #ffffff66; stroke-width: 0.8; }
+.scale-pan { fill: #d9ab45; stroke: #0005; }
+.scale-parcel { font-size: 20px; }
+.scale-label { font-size: 10px; font-weight: 800; fill: #fff; }
+.scale-items { font-size: 13px; }
+.figurines { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.figurine {
+  font-size: 1.8rem;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  border: 2px solid var(--line);
+  background: var(--panel2);
+}
+.figurine.on { border-color: var(--accent); background: var(--panel); transform: translateY(-4px); }
+.ledger { list-style: none; padding-left: 0; }
+.ledger-icon { font-size: 1.2rem; }
+
+/* ---------- bookshelf ---------- */
+
+.bookcase { padding: 14px 12px 0; border-radius: 12px; background: linear-gradient(#6b4a2d, #4e351f); box-shadow: inset 0 0 20px #0008; }
+.shelf {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 5px;
+  height: 170px;
+  border-bottom: 10px solid #8b6a45;
+}
+.book {
+  width: 44px;
+  height: var(--h);
+  border: none;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(90deg, #0003, transparent 25%, transparent 75%, #0004), var(--book);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  padding: 6px 0;
+  transition: transform 0.15s;
+}
+.book.picked { transform: translateY(-14px); box-shadow: 0 0 0 3px var(--accent); }
+.book-band { width: 80%; height: 4px; background: #fff8; border-radius: 2px; }
+
+/* ---------- stencil ---------- */
+
+.letter-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 4px;
+  max-width: 340px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 10px;
+  background: #efe3c6;
+  border-radius: 10px;
+}
+.letter-grid span {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-family: Georgia, serif;
+  font-weight: 700;
+  font-size: 1.35rem;
+  color: var(--paper-ink);
+  background: #fff8;
+  border-radius: 4px;
+}
+.stencil-card { width: 100%; max-width: 320px; display: block; margin: 0 auto; }
+.stencil-board { fill: #4b6e8f; }
+.stencil-cell { fill: #5d82a6; }
+.stencil-hole { fill: var(--paper); stroke: #2b3f52; stroke-width: 0.6; }
+.stencil-star { font-size: 7px; fill: #f5cd4b; }
+
+/* ---------- stepping stones ---------- */
+
+.pond { width: 100%; max-width: 400px; display: block; margin: 0 auto; border-radius: 12px; overflow: hidden; }
+.water { fill: #2f6f8f; }
+.bank { fill: #6f8f3f; }
+.bank-label { font-size: 5px; fill: #fff; font-weight: 700; }
+.stone { cursor: pointer; }
+.stone-body { stroke: #0006; stroke-width: 0.8; }
+.stone-num { font-size: 8px; font-weight: 800; fill: #1b1830; }
+.stone-frog { font-size: 7px; }
+.stone.visited .stone-body { stroke: #fff; stroke-width: 1.6; }
+.stone.sink { animation: sink 0.6s; }
+@keyframes sink { 50% { opacity: 0.2; } }
+.hopper { font-size: 9px; transition: x 0.2s, y 0.2s; pointer-events: none; }
+
+/* ---------- shadow theatre ---------- */
+
+.shadow-shelf {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(#5d4329, #4a341f);
+}
+.shadow-item { font-size: 2.2rem; aspect-ratio: 1; border-radius: 14px; border: 2px solid transparent; background: #ffffff14; }
+.shadow-item.on { border-color: var(--accent); background: #ffffff30; box-shadow: 0 0 16px #fff6; }
+.shadow-wall {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+  padding: 18px;
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 30%, #fffbe8, #e6d8b4);
+}
+.shadow { font-size: 3.4rem; filter: brightness(0); opacity: 0.85; display: inline-block; }
+.shadow.mirror { transform: scaleX(-1); }

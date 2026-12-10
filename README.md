@@ -10,15 +10,19 @@ so you can only get out by talking.
   (e.g. `FERN-527`); the other joins with it. The whole house is generated from that
   code, identically on both phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  10 kinds of puzzle, each with its own procedural generator and difficulty ramp.
-- **Chill.** No timer, no game over, a skip button if you're stuck.
+  16 kinds of puzzle, each with its own procedural generator and difficulty ramp.
+- **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
+  *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3). There's never a
+  game over: if the clock runs out you can keep playing without it. There's also a skip
+  button if you're stuck.
 - **English and French.** Each phone picks its own language (auto-detected, with an
   EN | FR switch on the title screen and in the menu). The two players can even use
   different languages in the same game.
 
 ## How a game works
 
-1. Phone A: **New game** → choose a length (5, 8 or 12 rooms) → read the code aloud
+1. Phone A: **New game** → choose a length (5, 8 or 12 rooms) and a time limit →
+   **Create the house** → read the code aloud
    (or send it as a link) → pick a lantern (🌙 Moon or ☀️ Sun).
 2. Phone B: **Join a game** → type the code → pick the other lantern.
 3. In the lobby, check that both phones show the same three signs (this catches typos
@@ -29,6 +33,10 @@ so you can only get out by talking.
    who taps the matching sign to follow. Both phones stay in step without any network.
 
 Progress is saved on each phone, so reloading or locking the screen is fine.
+
+The code also carries the settings: its number encodes the length and the time limit,
+so the joining phone picks them up automatically. Each phone runs its own countdown
+from the moment you enter the house; they stay within a few seconds of each other.
 
 ### Languages
 
@@ -54,6 +62,12 @@ force a language.
 | Treasure map | Map with landmarks and named edges (Sea, Mountains…) | Walking directions |
 | Split clues | Half the clues to a safe code + keypad | The other half (only unique together) |
 | Spot the difference | One version of a pattern, marks differences | The other version |
+| Tea clocks | A wall of clocks + a clock to set | Which clock to start from and how much time to add/take away |
+| The balance | A scale, a parcel of known weight, figurines to put on the pan | A ledger of weights, some only given relative to others |
+| The bookshelf | Colored books with symbols on their spines, to swap into order | Logic clues ("the red book is somewhere left of the ★ book"…), one solution |
+| Cardan grille | A grid of letters; types the hidden word | The holes of a stencil card (given turned on hard rooms) |
+| Stepping stones | A pond of numbered, colored stones to hop across | The rule for safe stones ("even, but never blue; a frog makes any stone safe") |
+| Shadow theatre | A shelf of objects to pick from | The shadows they cast on the wall (mirrored on hard rooms) |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 

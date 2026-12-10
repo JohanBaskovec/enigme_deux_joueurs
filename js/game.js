@@ -5,9 +5,12 @@ import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 
 // Bump when generation changes: the lobby fingerprint then differs, so two
 // phones running different versions notice right away.
-export const VERSION = '1';
+export const VERSION = '2';
 
 export const LENGTHS = [5, 8, 12];
+
+// Minutes allowed per room (0 = no limit): none, relaxed, standard, tight.
+export const TIME_PER_ROOM = [0, 6, 4, 3];
 
 export const ROLES = {
   moon: { key: 'roleMoon', icon: '🌙' },
@@ -47,17 +50,30 @@ export function codeLang(code) {
   return CODE_WORDS_FR.includes(code.split('-')[0]) ? 'fr' : 'en';
 }
 
-/** The number of rooms is hidden in the code's number, so it can't mismatch. */
+// The house size and the time limit are hidden in the code's number
+// (number mod 12 = timeIndex * 3 + lengthIndex), so both phones always agree.
+const settingsIndex = (code) => Number(code.slice(-3)) % (LENGTHS.length * TIME_PER_ROOM.length);
+
 export function codeLength(code) {
-  return LENGTHS[Number(code.slice(-3)) % LENGTHS.length];
+  return LENGTHS[settingsIndex(code) % LENGTHS.length];
 }
 
-export function randomCode(lengthIndex, houseLang = 'en', rand = Math.random) {
+export function codeTimeIndex(code) {
+  return Math.floor(settingsIndex(code) / LENGTHS.length);
+}
+
+/** Total time allowed for the house, in minutes (0 = no limit). */
+export function codeMinutes(code) {
+  return TIME_PER_ROOM[codeTimeIndex(code)] * codeLength(code);
+}
+
+export function randomCode(lengthIndex, timeIndex = 0, houseLang = 'en', rand = Math.random) {
   const words = CODE_WORDS[houseLang] || CODE_WORDS_EN;
   const word = words[Math.floor(rand() * words.length)];
+  const want = timeIndex * LENGTHS.length + lengthIndex;
   let num;
   do num = 100 + Math.floor(rand() * 900);
-  while (num % LENGTHS.length !== lengthIndex);
+  while (num % (LENGTHS.length * TIME_PER_ROOM.length) !== want);
   return `${word}-${num}`;
 }
 
@@ -92,5 +108,5 @@ export function buildGame(code) {
 
   const fp = hashString(VERSION + JSON.stringify(rooms.map((r) => [r.type, r.data, r.solver, r.door])));
   const fingerprint = [0, 1, 2].map((i) => SIGNS[((fp >>> (i * 10)) & 1023) % SIGNS.length]);
-  return { code, length, houseLang, rooms, fingerprint };
+  return { code, length, houseLang, minutes: codeMinutes(code), rooms, fingerprint };
 }

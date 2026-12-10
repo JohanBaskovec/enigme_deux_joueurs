@@ -11,6 +11,15 @@ import chimes from './chimes.js';
 import treasure from './treasure.js';
 import clues from './clues.js';
 import spot from './spot.js';
+import clocks from './clocks.js';
+import balance from './balance.js';
+import shelf from './shelf.js';
+import stencil from './stencil.js';
+import stones from './stones.js';
+import shadows from './shadows.js';
 
-export const PUZZLE_LIST = [glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues, spot];
+export const PUZZLE_LIST = [
+  glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues, spot,
+  clocks, balance, shelf, stencil, stones, shadows,
+];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

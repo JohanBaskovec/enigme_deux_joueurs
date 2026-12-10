@@ -2,7 +2,9 @@
 // solvable, unique where it must be, and identical across two builds.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildGame, normalizeCode, randomCode, codeLength, codeLang, CODE_WORDS_EN, CODE_WORDS_FR, LENGTHS } from '../js/game.js';
+import {
+  buildGame, normalizeCode, randomCode, codeLength, codeLang, codeTimeIndex, codeMinutes, CODE_WORDS_EN, CODE_WORDS_FR, LENGTHS, TIME_PER_ROOM,
+} from '../js/game.js';
 import { PUZZLE_LIST, PUZZLES } from '../js/puzzles/index.js';
 import { RNG } from '../js/rng.js';
 import { glyphDistance } from '../js/puzzles/glyphs.js';
@@ -24,10 +26,14 @@ test('codes normalize and encode the house size', () => {
   for (let i = 0; i < 200; i++) {
     const idx = i % 3;
     for (const l of ['en', 'fr']) {
-      const code = randomCode(idx, l, () => r.next());
-      assert.equal(normalizeCode(code), code);
-      assert.equal(codeLength(code), LENGTHS[idx]);
-      assert.equal(codeLang(code), l);
+      for (let ti = 0; ti < TIME_PER_ROOM.length; ti++) {
+        const code = randomCode(idx, ti, l, () => r.next());
+        assert.equal(normalizeCode(code), code);
+        assert.equal(codeLength(code), LENGTHS[idx]);
+        assert.equal(codeTimeIndex(code), ti);
+        assert.equal(codeMinutes(code), TIME_PER_ROOM[ti] * LENGTHS[idx]);
+        assert.equal(codeLang(code), l);
+      }
     }
   }
   assert.ok(CODE_WORDS.length >= 30);
@@ -217,6 +223,81 @@ test('mechanism: answer differs from the all-default dials often enough', () => 
     if (PUZZLES.mechanism.answer(d).some((v) => v !== 0)) nonTrivial++;
   }
   assert.ok(nonTrivial > SEEDS * 0.8);
+});
+
+test('time limit: "no limit" exists and limits grow with the house', () => {
+  assert.equal(TIME_PER_ROOM[0], 0);
+  assert.ok(TIME_PER_ROOM.slice(1).every((m, i, a) => m > 0 && (i === 0 || m < a[i - 1])));
+  assert.equal(buildGame('FERN-100').minutes, codeMinutes('FERN-100'));
+});
+
+test('bookshelf: rules allow exactly one order', () => {
+  const P = PUZZLES.shelf;
+  const perms = (arr) => (arr.length <= 1 ? [arr] : arr.flatMap((x, i) => perms([...arr.slice(0, i), ...arr.slice(i + 1)]).map((q) => [x, ...q])));
+  for (let i = 0; i < 60; i++) {
+    const d = P.generate(new RNG(`b${i}`), i % 3);
+    const n = d.books.length;
+    const ok = perms([...Array(n).keys()]).filter((order) => {
+      const pos = [];
+      order.forEach((b, k) => { pos[b] = k; });
+      return d.clues.every((c) => P._evalClue(c, pos, n));
+    });
+    assert.equal(ok.length, 1);
+    assert.deepEqual(ok[0], d.order);
+    assert.ok(!P.check(d, d.start), 'starts unsolved');
+    for (const l of ['en', 'fr']) {
+      setLang(l);
+      for (const c of d.clues) assert.ok(!/undefined/.test(P._clueText(d, c)), P._clueText(d, c));
+    }
+    setLang('en');
+  }
+});
+
+test('stepping stones: the safe stones are exactly one path across', () => {
+  const P = PUZZLES.stones;
+  for (let i = 0; i < SEEDS; i++) {
+    const d = P.generate(new RNG(`st${i}`), i % 3);
+    const safe = d.stones.map((st) => P._isSafe(d.rule, st));
+    const onPath = new Set(d.path.map(([x, y]) => y * d.cols + x));
+    safe.forEach((v, k) => assert.equal(v, onPath.has(k)));
+    assert.equal(d.path[0][1], d.rows - 1);
+    assert.equal(d.path[d.path.length - 1][1], 0);
+    if (d.rule.frog) assert.ok(d.stones.some((st) => st.frog));
+  }
+});
+
+test('balance: weights are consistent with the ledger', () => {
+  const P = PUZZLES.balance;
+  for (let i = 0; i < SEEDS; i++) {
+    const d = P.generate(new RNG(`bal${i}`), i % 3);
+    const v = d.values;
+    for (const e of d.ledger) {
+      if (e.type === 'direct') assert.equal(v[e.a], e.v);
+      if (e.type === 'plus') assert.equal(v[e.a], v[e.b] + e.k);
+      if (e.type === 'twice') assert.equal(v[e.a], 2 * v[e.b]);
+      if (e.type === 'sum') assert.equal(v[e.a], v[e.b] + v[e.c]);
+    }
+    assert.equal(new Set(Object.values(v)).size, d.shelf.length, 'distinct weights');
+    assert.ok(!P.check(d, []));
+  }
+});
+
+test('stencil: the holes spell the word; shadows: targets are on the shelf', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const d = PUZZLES.stencil.generate(new RNG(`sc${i}`), i % 3, i % 2 ? 'fr' : 'en');
+    assert.equal(d.holes.map((c) => d.grid[c]).join(''), d.word);
+    const sh = PUZZLES.shadows.generate(new RNG(`sh${i}`), i % 3);
+    assert.equal(new Set(sh.shelf).size, sh.shelf.length);
+    assert.deepEqual([...sh.wall].sort((a, b) => a - b), sh.targets);
+  }
+});
+
+test('tea clocks: answers are valid 12-hour times', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const d = PUZZLES.clocks.generate(new RNG(`cl${i}`), i % 3);
+    const a = PUZZLES.clocks.answer(d);
+    assert.ok(a.h >= 1 && a.h <= 12 && a.m % 5 === 0 && a.m < 60);
+  }
 });
 
 test('building a long house is fast', () => {
