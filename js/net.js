@@ -128,21 +128,70 @@ function gathered(pc, ms = 2500) {
  * A link between the two phones. Listen with link.on('message' | 'open' |
  * 'close', fn); send JSON with link.send(obj).
  */
+// Same-browser shortcut: two tabs of one browser (testing on one computer)
+// find each other through a BroadcastChannel, keyed by the offer's ICE
+// credentials, and skip the network altogether. Phones never take this path.
+const LOCAL_BUS = 'echo-house-link';
+const TAB = Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join('');
+const linkKey = (packed) => packed.split(',').slice(0, 2).join(':');
+
 class Link {
   constructor() {
     this.pc = new RTCPeerConnection(RTC_CONFIG);
     this.channel = null;
     this.handlers = { message: [], open: [], close: [] };
     this.open = false;
+    this.bus = null;
+    this.local = null; // { key, peer } once linked through the browser
     this.pc.addEventListener('connectionstatechange', () => {
+      if (this.local) return;
       if (['failed', 'closed', 'disconnected'].includes(this.pc.connectionState)) this.closed();
     });
+  }
+
+  /** Listen for the other tab (asker: the tab that read the offer). */
+  listenLocal(key, asker) {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const bus = new BroadcastChannel(LOCAL_BUS);
+    this.bus = bus;
+    bus.onmessage = ({ data: m }) => {
+      if (!m || m.key !== key || m.from === TAB) return;
+      if (m.t === 'join' && !asker && !this.open && !this.local) {
+        bus.postMessage({ t: 'ok', key, from: TAB, to: m.from });
+        this.goLocal(key, m.from);
+      } else if (m.t === 'ok' && asker && m.to === TAB && !this.open) {
+        this.goLocal(key, m.from);
+      } else if (this.local && m.from === this.local.peer && m.to === TAB) {
+        if (m.t === 'm') this.emit('message', m.d);
+        else if (m.t === 'bye') this.closed();
+      }
+    };
+    if (asker) bus.postMessage({ t: 'join', key, from: TAB });
+  }
+
+  goLocal(key, peer) {
+    this.local = { key, peer };
+    if (this.channel) this.channel.onopen = this.channel.onclose = this.channel.onmessage = null;
+    try { this.pc.close(); } catch { /* fine */ }
+    this.bye = () => this.post('bye');
+    window.addEventListener('pagehide', this.bye);
+    this.open = true;
+    this.emit('open');
+  }
+
+  post(t, d) {
+    if (!this.local || !this.bus) return;
+    this.bus.postMessage({ t, d, key: this.local.key, from: TAB, to: this.local.peer });
   }
 
   attach(ch) {
     this.channel = ch;
     ch.onopen = () => {
       this.open = true;
+      if (this.bus) { // the network works: no need for the shortcut
+        this.bus.close();
+        this.bus = null;
+      }
       this.emit('open');
     };
     ch.onclose = () => this.closed();
@@ -170,6 +219,10 @@ class Link {
 
   send(obj) {
     if (!this.open) return false;
+    if (this.local) {
+      this.post('m', obj);
+      return true;
+    }
     try {
       this.channel.send(JSON.stringify(obj));
       return true;
@@ -181,6 +234,13 @@ class Link {
   close() {
     this.open = false;
     try { this.pc.close(); } catch { /* already closed */ }
+    if (this.local) {
+      this.post('bye');
+      window.removeEventListener('pagehide', this.bye);
+      this.local = null;
+    }
+    if (this.bus) this.bus.close();
+    this.bus = null;
   }
 }
 
@@ -190,7 +250,9 @@ export async function startOffer(info) {
   link.attach(link.pc.createDataChannel('echo', { ordered: true }));
   await link.pc.setLocalDescription(await link.pc.createOffer());
   await gathered(link.pc);
-  const payload = offerPayload(info, packSdp(link.pc.localDescription.sdp));
+  const packed = packSdp(link.pc.localDescription.sdp);
+  const payload = offerPayload(info, packed);
+  link.listenLocal(linkKey(packed), false);
   const accept = (answer) => link.pc.setRemoteDescription({ type: 'answer', sdp: unpackSdp(answer.sdp) });
   return { link, payload, accept };
 }
@@ -202,5 +264,6 @@ export async function answerOffer(offer) {
   await link.pc.setRemoteDescription({ type: 'offer', sdp: unpackSdp(offer.sdp) });
   await link.pc.setLocalDescription(await link.pc.createAnswer());
   await gathered(link.pc);
+  link.listenLocal(linkKey(offer.sdp), true);
   return { link, payload: answerPayload(offer.code, packSdp(link.pc.localDescription.sdp)) };
 }

@@ -50,9 +50,12 @@ phone's hotspot works.
 
 ### Testing on one computer
 
-Open the game in two windows or tabs (same browser is fine: each tab keeps its own saved
-game, so they don't overwrite each other) and pair them with the text codes: copy in one
-window, paste in the other. The two tabs connect to each other just as two phones would.
+Open the game in two windows or tabs of the same browser (each tab keeps its own saved
+game, so they don't overwrite each other) and pair them with the text codes: copy the first
+code from one window and paste it in the other. Tabs of one browser find each other through
+the browser itself (a `BroadcastChannel`), so they connect at once, without the reply code
+and without depending on the browser's WebRTC or privacy settings. Two different browsers
+(or two separate browser profiles) connect over WebRTC, like phones do.
 For a local copy, `python3 -m http.server` in the repo and `http://localhost:8000` both work.
 
 ## How a game works
