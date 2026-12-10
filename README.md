@@ -10,13 +10,14 @@ so you can only get out by talking.
   (e.g. `FERN-527`); the other joins with it. The whole house is generated from that
   code, identically on both phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  24 kinds of puzzle (6 of them for connected phones), each with its own procedural generator and difficulty ramp.
+  29 kinds of puzzle (11 of them for connected phones), each with its own procedural generator and difficulty ramp.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
   *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3), and how many
   mistakes are allowed for the whole house (unlimited, or 0 to 5). A mistake is a wrong
   answer, a hop onto an unsafe stone, a ghost catching the lantern, a wrong number on the
-  safe, a wrong release of the twin pans or a wrong throw of the lever panels; bumping into
-  walls, a stone sinking under you or a wrong chime in the duet are free. Connected phones share one pool; otherwise each phone counts its own.
+  safe, a wrong release of the twin pans, a wrong throw of the lever panels, the stylus
+  slipping into a crack, a parcel down the wrong chute or a firefly of the wrong colour;
+  bumping into walls, a stone sinking under you or a wrong chime in the duet are free. Connected phones share one pool; otherwise each phone counts its own.
   There's never a hard game over: if the clock or the lives run out you can keep playing
   without them. There's also a skip button if you're stuck.
 - **English and French.** Each phone picks its own language (auto-detected, with an
@@ -42,6 +43,12 @@ phones are linked: no internet, no server, no account. From then on:
   stones: every stone sinks a few seconds after you land, and only the guide sees the
   countdown) and *Twin lever panels* (the levers: each phone has half the levers and both
   must hold their key to throw the switch);
+- five more rooms only exist for connected phones: *The etching board* (one phone turns the
+  left–right knob, the other the up–down knob of a drawing toy), *The sorting office*
+  (parcels on a conveyor belt, sorting rules and the chute lever on the other phone),
+  *The shadow theatre* (turn cut-out plates while your partner watches the shadow), *The twin
+  keepers* (each phone moves its own keeper; doors only open while someone stands on a
+  plate) and *Firefly night* (call out the squares where fireflies glow, before they fade);
 - starting another game from a connected phone builds it on both at once.
 
 How it works: the two QR codes carry a compact WebRTC offer and answer (about 150
@@ -127,6 +134,11 @@ force a language.
 | Twin pans *(connected, replaces the balance)* | Half the figurines, half the ledger, the release lever | The other half of the figurines and of the ledger; both see the pans live |
 | Chime duet *(connected, replaces the wind chimes)* | Some of the chimes, and the tune on a staff | The other chimes, and who plays each note; wait too long and the tune fades |
 | Sinking stones *(connected, replaces the stepping stones)* | The pond of numbered, colored stones | The rule, and a live view where each stone counts down before it sinks |
+| The etching board *(connected only)* | The left–right knob, and the dots to join in order | The up–down knob, and the cracks in the glass to avoid |
+| The sorting office *(connected only)* | Parcels on a belt: colour, stamp, weight | The sorting rules and the chute lever |
+| The shadow theatre *(connected only)* | Cut-out plates to turn a quarter turn at a time | The shadow they cast together, live, and the outline to fill |
+| The twin keepers *(connected only)* | The fox, and a castle of coloured doors and plates | The owl, same castle: each player moves their own keeper |
+| Firefly night *(connected only)* | A dark meadow to tap, and the colours the jar needs | The fireflies glowing, live, and their colours |
 | Twin lever panels *(connected, replaces the levers)* | Half the levers, which lamps must glow, the wiring of the partner's levers, a key | The other half of the levers, the wiring of the solver's levers, the second key |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).

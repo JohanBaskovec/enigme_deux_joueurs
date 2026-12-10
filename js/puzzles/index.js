@@ -25,10 +25,16 @@ import pans from './pans.js';
 import duet from './duet.js';
 import sink from './sink.js';
 import panels from './panels.js';
+import etch from './etch.js';
+import mail from './mail.js';
+import theatre from './theatre.js';
+import keepers from './keepers.js';
+import fireflies from './fireflies.js';
 
 export const PUZZLE_LIST = [
   glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues,
   clocks, balance, shelf, stencil, stones, folding, lighthouse,
   pipes, laser, rover, safe, pans, duet, sink, panels,
+  etch, mail, theatre, keepers, fireflies,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

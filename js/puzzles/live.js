@@ -6,10 +6,12 @@ const T = {
   en: {
     needsLink: 'This room happens in real time: it needs the two phones connected.',
     reconnect: 'Reconnect the phones',
+    up: 'Up', down: 'Down', left: 'Left', right: 'Right',
   },
   fr: {
     needsLink: 'Cette salle se joue en temps réel : il faut que les deux téléphones soient connectés.',
     reconnect: 'Reconnecter les téléphones',
+    up: 'Haut', down: 'Bas', left: 'Gauche', right: 'Droite',
   },
 };
 
@@ -41,3 +43,20 @@ export const sendTo = (ctx, data) => ctx.link && ctx.link.send(data);
 export function listen(ctx, fn) {
   if (ctx.link) ctx.onCleanup(ctx.link.on(fn));
 }
+
+const ARROWS = { U: ['↑', 'up'], D: ['↓', 'down'], L: ['←', 'left'], R: ['→', 'right'] };
+
+/**
+ * A direction pad with the given directions ('U', 'D', 'L', 'R'), laid out
+ * like arrow keys. `onMove(dir)` runs on every press.
+ */
+export function dpad(dirs, onMove) {
+  const L = tr(T);
+  return h('div', { class: `dpad dpad-${dirs.join('')}` }, dirs.map((d) => {
+    const [arrow, key] = ARROWS[d];
+    return h('button', { class: `btn dpad-${d}`, onclick: () => onMove(d) },
+      d === 'R' ? `${L[key]} ${arrow}` : `${arrow} ${L[key]}`);
+  }));
+}
+
+export const STEP = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };

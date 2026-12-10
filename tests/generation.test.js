@@ -16,6 +16,9 @@ import { _trace } from '../js/puzzles/laser.js';
 import { ghostCells } from '../js/puzzles/rover.js';
 import { splits } from '../js/puzzles/pans.js';
 import { step as duetStep } from '../js/puzzles/duet.js';
+import { chuteFor, ruleFor } from '../js/puzzles/mail.js';
+import { shadow, turned } from '../js/puzzles/theatre.js';
+import { glowing } from '../js/puzzles/fireflies.js';
 import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
@@ -527,6 +530,101 @@ const FIREFOX_ANSWER = [
   'a=sendrecv', 'a=end-of-candidates', 'a=ice-pwd:8f1a2b3c4d5e6f708192a3b4c5d6e7f8', 'a=ice-ufrag:9a8b7c6d',
   'a=mid:0', 'a=setup:active', 'a=sctp-port:5000', 'a=max-message-size:1073741823', '',
 ].join('\r\n');
+
+const gen = (id, i, level) => PUZZLES[id].generate(new RNG(`${id}:${i}`), level, 'en');
+
+test('etching board: dots off the cracks, reachable, with detours; a crack sends the stylus back', () => {
+  const P = PUZZLES.etch;
+  for (let i = 0; i < SEEDS; i++) {
+    for (let level = 0; level < 3; level++) {
+      const d = gen('etch', i, level);
+      const holes = new Set(d.holes);
+      assert.ok(![d.start, ...d.checks].some((c) => holes.has(c)));
+      assert.equal(new Set([d.start, ...d.checks]).size, d.checks.length + 1);
+      // The straight route ("all across, then all down") is blocked somewhere.
+      const moves = P.answer(d);
+      const cells = [d.start];
+      for (const m of moves) cells.push(cells[cells.length - 1] + ({ L: -1, R: 1, U: -d.w, D: d.w })[m]);
+      assert.ok(!cells.some((c) => holes.has(c)));
+    }
+  }
+  const d = gen('etch', 1, 0);
+  const into = d.holes.find((hc) => [1, -1, d.w, -d.w].some((k) => hc + k === d.start && Math.abs((hc % d.w) - (d.start % d.w)) <= 1));
+  if (into != null) {
+    const dir = { 1: 'L', [-1]: 'R', [d.w]: 'U', [-d.w]: 'D' }[d.start - into];
+    assert.equal(P._play(d, [dir]), 0);
+    assert.ok(P.check(d, [dir, ...P.answer(d)]), 'after a crack the stylus is back at the start');
+  }
+});
+
+test('sorting office: every rule is needed, all chutes used, one wrong chute fails', () => {
+  const P = PUZZLES.mail;
+  for (let i = 0; i < SEEDS; i++) {
+    for (let level = 0; level < 3; level++) {
+      const d = gen('mail', i, level);
+      const first = d.parcels.slice(0, d.goal);
+      assert.equal(new Set(first.map((p) => chuteFor(d, p))).size, 3);
+      assert.equal(new Set(first.map((p) => ruleFor(d, p))).size, d.rules.length + 1, 'every rule, and "anything else", is needed');
+      const ans = P.answer(d);
+      const bad = [...ans];
+      bad[i % d.goal] = ans[i % d.goal] === 'A' ? 'B' : 'A';
+      assert.ok(!P.check(d, bad));
+    }
+  }
+  setLang('fr');
+  for (let i = 0; i < 30; i++) for (const r of gen('mail', i, 2).rules) assert.ok(!/undefined/.test(P._ruleText(r.cond)));
+  setLang('en');
+});
+
+test('shadow theatre: every turn of a plate differs, and every plate matters', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    for (let level = 0; level < 3; level++) {
+      const d = gen('theatre', i, level);
+      const goal = shadow(d, d.target);
+      assert.notDeepEqual([...shadow(d, d.start)].sort(), [...goal].sort());
+      for (const p of d.plates) {
+        assert.equal(new Set([0, 1, 2, 3].map((r) => turned(d.g, p, r).sort((a, b) => a - b).join())).size, 4);
+        assert.ok(turned(d.g, p, 4).every((c, k) => c === p[k]), 'four turns go all the way round');
+      }
+      d.target.forEach((r, k) => {
+        const rots = [...d.target];
+        rots[k] = (r + 2) % 4;
+        assert.ok(!PUZZLES.theatre.check(d, rots));
+      });
+    }
+  }
+});
+
+test('twin keepers: both make it, and only by holding doors for each other', () => {
+  const P = PUZZLES.keepers;
+  for (let i = 0; i < 60; i++) {
+    for (let level = 0; level < 3; level++) {
+      const d = gen('keepers', i, level);
+      const sol = P.answer(d);
+      assert.ok(P.check(d, sol));
+      assert.ok(sol.some(([w]) => w === 's') && sol.some(([w]) => w === 'g'));
+      // With no plates, the doors never open.
+      assert.equal(P._solve({ ...d, plates: [] }), null);
+      // Each keeper alone (the other one frozen at the start) gets nowhere.
+      assert.ok(!P.check(d, sol.filter(([w]) => w === 's')));
+    }
+  }
+});
+
+test('firefly night: enough fireflies of each wanted colour, never two on one square', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    for (let level = 0; level < 3; level++) {
+      const d = gen('fireflies', i, level);
+      for (const [col, k] of d.want) assert.ok(d.spawns.filter((s) => s.col === col).length >= k + 3);
+      for (let ms = 0; ms < d.period * 2; ms += 250) {
+        const lit = glowing(d, ms);
+        assert.equal(new Set(lit.map((f) => f.c)).size, lit.length, `two fireflies on one square at ${ms}`);
+      }
+      assert.ok(glowing(d, d.spawns[3].t + 10).some((f) => f.key === 3));
+      assert.ok(!PUZZLES.fireflies.check(d, PUZZLES.fireflies.answer(d).slice(1)));
+    }
+  }
+});
 
 test('connection codes: SDP packing keeps what is needed to connect, and stays short', () => {
   const packed = packSdp(CHROME_OFFER);
