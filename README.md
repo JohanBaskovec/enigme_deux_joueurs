@@ -104,7 +104,7 @@ force a language.
 | The waterworks | Valves, and which outlets need water / must stay dry | The map of the pipes under the floor |
 | The crystal beam | A beam of light and a few mirrors to place | Where the hidden crystals are |
 | The night watch *(real time)* | A direction pad in total darkness | The maze, the lantern and the ghosts, live |
-| The old safe *(real time)* | A combination dial, but no sound | The stethoscope: a live trace where the right number goes click-click, and which way each tumbler turns |
+| The old safe *(real time)* | A combination dial, but no sound | The stethoscope: a strip of the notches around the dial's position, remembering what was heard at each (the right number goes click-click), and which way each tumbler turns |
 | Twin pans *(real time)* | Half the figurines, half the ledger, the release lever | The other half of the figurines and of the ledger; both see the pans live |
 | Chime duet *(real time)* | Some of the chimes, and the tune on a staff | The other chimes, and who plays each note; wait too long and the tune fades |
 | Sinking stones *(real time)* | The pond of numbered, colored stones | The rule, and a live view where each stone counts down before it sinks |

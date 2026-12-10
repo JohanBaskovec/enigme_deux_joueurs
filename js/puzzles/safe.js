@@ -15,7 +15,7 @@ const STEP = 360 / SIZE;
 
 const T = {
   en: {
-    solver: (n) => `Turn the dial and set ${n} numbers. You can't hear the tumblers: your partner has the stethoscope and tells you which way to turn and when to stop. A wrong number makes every tumbler fall back.`,
+    solver: (n) => `Turn the dial and set ${n} numbers. You can't hear the tumblers: your partner has the stethoscope and tells you which way to turn and when to stop. The last turn before setting a number must be the right way. A wrong number makes every tumbler fall back.`,
     guide: (n) => `You have the stethoscope. As your partner turns the dial, watch the sound: a right number goes click-click, the false ones only thud. Each tumbler only speaks while the dial turns its way. ${n} numbers to find.`,
     needsLink: 'This room happens in real time: it needs the two phones connected.',
     reconnect: 'Reconnect the phones',
@@ -28,12 +28,15 @@ const T = {
     steth: 'The stethoscope',
     now: (k, n, way) => `Tumbler ${k} of ${n}: it only speaks while the dial turns ${way}.`,
     order: 'Which way each tumbler listens:',
-    legend: 'Click-click (two spikes) = the right number. One spike = a false one. Flat = the dial is turning the wrong way, or not at all.',
+    legend: 'The strip is the dial around the notch it\'s on now (▼): on the left, the notches it has just passed, on the right, the ones coming up. Each notch keeps what you heard there: two spikes = the right number, one tall spike = a false one, a dot = not heard yet (the dial has to turn the tumbler\'s way).',
+    overshoot: 'Went past it? Count the notches from ▼ back to the two spikes: your partner turns back a little further than that, then forward onto it. The last turn before setting a number must be the tumbler\'s way.',
+    passed: 'already passed', ahead: 'coming up',
+    cwShort: 'clockwise', ccwShort: 'anticlockwise',
     waiting: 'Waiting for your partner to touch the dial…',
     opened: 'The door swings open!',
   },
   fr: {
-    solver: (n) => `Tourne le cadran et fixe ${n} chiffres. Tu n'entends pas les gorges : ton partenaire a le stéthoscope, il te dit dans quel sens tourner et quand t'arrêter. Un mauvais chiffre fait retomber toutes les gorges.`,
+    solver: (n) => `Tourne le cadran et fixe ${n} chiffres. Tu n'entends pas les gorges : ton partenaire a le stéthoscope, il te dit dans quel sens tourner et quand t'arrêter. Le dernier mouvement avant de fixer un chiffre doit être dans le bon sens. Un mauvais chiffre fait retomber toutes les gorges.`,
     guide: (n) => `Tu as le stéthoscope. Pendant que ton partenaire tourne le cadran, regarde le son : un bon chiffre fait clic-clic, les faux ne font qu'un bruit sourd. Chaque gorge ne parle que si le cadran tourne dans son sens. ${n} chiffres à trouver.`,
     needsLink: 'Cette salle se joue en temps réel : il faut que les deux téléphones soient connectés.',
     reconnect: 'Reconnecter les téléphones',
@@ -46,7 +49,10 @@ const T = {
     steth: 'Le stéthoscope',
     now: (k, n, way) => `Gorge ${k} sur ${n} : elle ne parle que si le cadran tourne ${way}.`,
     order: 'Le sens de chaque gorge :',
-    legend: 'Clic-clic (deux pics) = le bon chiffre. Un seul pic = un faux. Plat = le cadran tourne dans le mauvais sens, ou ne tourne pas.',
+    legend: 'La bande, c\'est le cadran autour du cran où il est (▼) : à gauche, les crans qu\'il vient de passer, à droite, ceux qui arrivent. Chaque cran garde ce que tu y as entendu : deux pics = le bon chiffre, un seul grand pic = un faux, un point = pas encore entendu (le cadran doit tourner dans le sens de la gorge).',
+    overshoot: 'Dépassé ? Compte les crans entre ▼ et les deux pics : ton partenaire revient un peu plus loin en arrière, puis avance jusqu\'au bon cran. Le dernier mouvement avant de fixer un chiffre doit être dans le sens de la gorge.',
+    passed: 'déjà passés', ahead: 'à venir',
+    cwShort: 'horaire', ccwShort: 'antihoraire',
     waiting: 'En attente : ton partenaire n\'a pas encore touché le cadran…',
     opened: 'La porte s\'ouvre !',
   },
@@ -91,15 +97,6 @@ export function hear(d, t, v, dir) {
   if (g === 2 || k === 1) return 'faint';
   return 'turn';
 }
-
-const SOUND = {
-  gate: [0.15, 0.95, 0.2, 0.9, 0.12],
-  thud: [0.2, 0.85, 0.25],
-  near: [0.12, 0.42, 0.12],
-  faint: [0.08, 0.22, 0.08],
-  turn: [0.05, 0.1, 0.05],
-  quiet: [0, 0, 0],
-};
 
 const way = (L, dir) => (dir > 0 ? `↻ ${L.cw}` : `↺ ${L.ccw}`);
 
@@ -249,7 +246,7 @@ export default {
       hold = null;
     };
     const arrow = (dir, label) => {
-      const b = h('button', { class: 'btn safe-turn', 'aria-label': way(L, dir) }, label);
+      const b = h('button', { class: 'btn safe-turn', 'aria-label': way(L, dir) }, h('span', {}, label), h('small', {}, dir > 0 ? L.cwShort : L.ccwShort));
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         audio.unlock();
@@ -294,33 +291,42 @@ export default {
   renderGuide(d, ctx) {
     const L = tr(T);
     const link = ctx.link;
-    const N = 90; // samples on screen
-    const buf = Array(N).fill(0);
-    const queue = [];
-    const wave = s('path', { class: 'safe-wave' });
-    const scope = s('svg', { viewBox: `0 0 ${N * 2} 64`, class: 'safe-scope', preserveAspectRatio: 'none' },
-      s('line', { x1: 0, y1: 32, x2: N * 2, y2: 32, class: 'safe-axis' }), wave);
+    // The strip: the notches around the dial's current one, oriented so the
+    // current tumbler's way runs left to right, each with what was heard there.
+    const W = 15;
+    const C = 12;
+    const MID = (W - 1) / 2;
+    let heard = {}; // notch → sound, for the current tumbler
+    let v = d.start;
+    let fresh = false;
+    const tape = s('svg', { viewBox: `0 0 ${W * C} 74`, class: 'safe-scope' });
     const draw = () => {
-      let p = '';
-      buf.forEach((a, i) => {
-        const x = i * 2 + 1;
-        const y = Math.max(0.6, a * 30);
-        p += `M${x} ${32 - y}V${32 + y}`;
-      });
-      wave.setAttribute('d', p);
+      const dirT = d.dirs[Math.min(t, d.dirs.length - 1)];
+      const kids = [
+        s('rect', { x: MID * C, y: 0, width: C, height: 74, class: 'safe-now-col' }),
+        s('line', { x1: 0, y1: 40, x2: W * C, y2: 40, class: 'safe-axis' }),
+        s('path', { d: `M${MID * C + 2} 3 L${MID * C + C - 2} 3 L${MID * C + C / 2} 10 Z`, class: 'safe-pointer' }),
+      ];
+      for (let i = 0; i < W; i++) {
+        const o = i - MID;
+        const notch = ((v - o * dirT) % SIZE + SIZE) % SIZE;
+        const x = i * C + C / 2;
+        const snd = heard[notch];
+        const bar = (bx, hgt) => kids.push(s('rect', { x: bx - 1.3, y: 40 - hgt, width: 2.6, height: hgt * 2, rx: 1.2, class: `safe-bar ${snd}` }));
+        if (!snd) kids.push(s('circle', { cx: x, cy: 40, r: 0.9, class: 'safe-unheard' }));
+        else if (snd === 'gate') { bar(x - 2.3, 24); bar(x + 2.3, 24); }
+        else if (snd === 'thud') bar(x, 22);
+        else if (snd === 'near') bar(x, 10);
+        else if (snd === 'faint') bar(x, 5);
+        else bar(x, 1.6);
+      }
+      tape.replaceChildren(...kids);
+      tape.classList.toggle('fresh', fresh);
+      fresh = false;
     };
     let started = false;
-    const timer = setInterval(() => {
-      // Catch up when the dial spins fast, so the trace never lags far behind.
-      const n = Math.max(1, Math.ceil(queue.length / 6));
-      for (let i = 0; i < n; i++) {
-        buf.shift();
-        buf.push(queue.length ? queue.shift() : (started ? Math.random() * 0.03 : 0));
-      }
-      draw();
-    }, 45);
-    ctx.onCleanup(() => clearInterval(timer));
-    draw();
+    const strip = h('div', { class: 'safe-strip' }, tape,
+      h('div', { class: 'safe-strip-legend' }, h('span', {}, `← ${L.passed}`), h('span', {}, `${L.ahead} →`)));
 
     let t = 0;
     const now = h('p', { class: 'safe-now' });
@@ -330,21 +336,30 @@ export default {
         now.textContent = L.opened;
       } else now.textContent = L.now(t + 1, d.gates.length, way(L, d.dirs[t]));
       order.replaceChildren(L.order, ' ', ...d.dirs.flatMap((dir, i) => [
-        h('span', { class: `safe-way${i === t ? ' cur' : ''}${i < t ? ' done' : ''}` }, `${i + 1} ${dir > 0 ? '↻' : '↺'}`), ' ']));
+        h('span', { class: `safe-way${i === t ? ' cur' : ''}${i < t ? ' done' : ''}` }, `${i + 1} ${dir > 0 ? `↻ ${L.cwShort}` : `↺ ${L.ccwShort}`}`), ' ']));
     };
     paint();
+    draw();
     const status = h('p', { class: 'small safe-status' }, link && link.connected() ? L.waiting : L.needsLink);
     if (link) {
       ctx.onCleanup(link.on((m) => {
         if (typeof m.t === 'number' && m.t !== t) {
           t = m.t;
+          heard = {}; // a new tumbler: nothing heard yet
           paint();
         }
+        if (m.ev === 'reset') heard = {};
+        if (typeof m.v === 'number') v = m.v;
         if (m.step) {
           if (!started) status.textContent = '';
           started = true;
-          queue.push(...SOUND[hear(d, m.t, m.v, m.dir)]);
+          const snd = hear(d, m.t, m.v, m.dir);
+          if (snd !== 'quiet') {
+            heard[m.v] = snd;
+            fresh = snd === 'gate' || snd === 'thud';
+          }
         }
+        draw();
         if (m.ev === 'set') status.textContent = L.setOk(m.t, d.gates.length);
         else if (m.ev === 'reset') {
           status.textContent = L.reset;
@@ -353,6 +368,6 @@ export default {
       }));
       ctx.onCleanup(link.onStatus(() => { status.textContent = link.connected() ? '' : L.needsLink; }));
     }
-    return note(h('h3', {}, L.steth), now, scope, status, order, h('p', { class: 'small' }, L.legend));
+    return note(h('h3', {}, L.steth), now, strip, status, order, h('p', { class: 'small' }, L.legend), h('p', { class: 'small' }, L.overshoot));
   },
 };
