@@ -1,0 +1,86 @@
+# Echo House 🏮
+
+A cozy, cooperative puzzle / escape game for **two players, each on their own phone**.
+You never look at each other's screen. Every room splits the information between you,
+so you can only get out by talking.
+
+- **No server, no account.** One player starts a game and reads out a short code
+  (e.g. `FERN-527`); the other joins with it. The whole house is generated from that
+  code, identically on both phones, and each phone only shows its own half.
+- **Randomly generated, always solvable.** Every code builds a different house from
+  10 kinds of puzzle, each with its own procedural generator and difficulty ramp.
+- **Chill.** No timer, no game over, a skip button if you're stuck.
+
+## How a game works
+
+1. Phone A: **New game** → choose a length (5, 8 or 12 rooms) → read the code aloud
+   (or send it as a link) → pick a lantern (🌙 Moon or ☀️ Sun).
+2. Phone B: **Join a game** → type the code → pick the other lantern.
+3. In the lobby, check that both phones show the same three signs (this catches typos
+   and version mismatches).
+4. In each room one player **works the mechanism** and the other **holds the notes**.
+   Roles alternate every room.
+5. When the mechanism opens, a sign glows on the door. The solver tells their partner,
+   who taps the matching sign to follow. Both phones stay in step without any network.
+
+Progress is saved on each phone, so reloading or locking the screen is fine.
+
+## The puzzles
+
+| Puzzle | Mechanism (solver) | Notes (guide) |
+| --- | --- | --- |
+| Glyph door | Procedurally drawn glyphs + keypad | Glyph → digit table |
+| Dark maze | Moves through a grid, walls invisible | The wall map and the exit |
+| Constellation | A sky full of stars to tap | The constellation's shape and position (turned on hard rooms) |
+| Mechanism manual | A machine: casing color, lamps, knob, serial; dials | Rulebook: "if… otherwise…" for each dial |
+| Lever wiring | Which lamps must glow; the levers | Which lamps each lever flips (unique XOR solution) |
+| Grid cipher | Color × shape letter grid; types the word | The word written as colored shapes |
+| Wind chimes | Five jumbled chimes, found by ear | The tune as dots on a staff |
+| Treasure map | Map with landmarks and named edges (Sea, Mountains…) | Walking directions |
+| Split clues | Half the clues to a safe code + keypad | The other half (only unique together) |
+| Spot the difference | One version of a pattern, marks differences | The other version |
+
+Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
+
+## Running it
+
+It's a static site: plain HTML, CSS and JavaScript modules, no build step.
+
+```bash
+npm start          # python3 -m http.server 8000, then open http://localhost:8000
+```
+
+To play on two phones, host it anywhere static. The included workflow deploys to
+**GitHub Pages** on every push to `main`. Enable it once in the repo settings:
+*Settings → Pages → Build and deployment → Source: GitHub Actions*.
+
+### Developer gallery
+
+Open `index.html?dev` to see both halves of any puzzle side by side, at any level and
+seed, with the answer.
+
+### Tests
+
+```bash
+npm test
+```
+
+Generates hundreds of puzzles of every type and level and checks that each one is
+solvable, that puzzles that must have a unique answer do (levers, split clues), that
+glyphs are clearly distinct, and that the same code always builds the same house.
+
+## Adding a puzzle
+
+Create `js/puzzles/<name>.js` exporting an object with:
+
+- `id`, `name`, `flavor` (room names and short texts)
+- `generate(rng, level)` → plain JSON data. Use **only** the seeded `rng` (never
+  `Math.random`), and avoid `Math.sin`/`cos`/… when making decisions, so both phones
+  generate exactly the same thing.
+- `answer(data)` and `check(data, answer)` (used by the tests)
+- `solverHint(data)`, `guideHint(data)`
+- `renderSolver(data, ctx)` and `renderGuide(data, ctx)` → DOM elements. Call
+  `ctx.solve()` when the solver succeeds; `ctx.toast(msg)` for feedback.
+
+Then add it to `js/puzzles/index.js`. If your change alters generation, bump `VERSION`
+in `js/game.js`.

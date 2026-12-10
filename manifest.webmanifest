@@ -1,0 +1,12 @@
+{
+  "name": "Echo House",
+  "short_name": "Echo House",
+  "description": "A cozy two-player puzzle house. Each player on their own phone.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#17162a",
+  "theme_color": "#17162a",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

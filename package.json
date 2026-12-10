@@ -1,0 +1,11 @@
+{
+  "name": "echo-house",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A cozy two-player puzzle house: each player on their own phone, talk to escape.",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node --test tests/*.test.js"
+  }
+}
