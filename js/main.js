@@ -282,7 +282,12 @@ async function pairHost(back) {
       onResult: (text) => {
         const p = parsePayload(text);
         if (!p) toast(t('badQr'));
-        else if (p.kind !== 'answer' || p.code !== state.code) toast(t('notReply'));
+        else if (p.kind === 'offer' && (!state.startedAt || normalizeCode(p.code) === state.code)) {
+          // They're showing their own first code too: this phone joins theirs instead.
+          toast(t('switchedJoin'));
+          setTimeout(() => joinScan(back, text));
+          return true;
+        } else if (p.kind !== 'answer' || p.code !== state.code) toast(t('notReply'));
         else {
           body.replaceChildren(h('p', { class: 'center connecting' }, t('connecting')));
           session.accept(p).catch(fail);
@@ -297,8 +302,9 @@ async function pairHost(back) {
   showQr();
 }
 
-/** The second phone: scans the first phone's code, then shows its reply. */
-function joinScan(back = joinScreen) {
+/** The second phone: scans the first phone's code, then shows its reply.
+ *  `scanned`: a code already read (the first phone scanned the other's first code). */
+function joinScan(back = joinScreen, scanned = null) {
   rerender = () => {};
   const body = h('div', { class: 'pair' });
   let scan = null;
@@ -341,20 +347,19 @@ function joinScan(back = joinScreen) {
     session.link.on('open', () => { if (!done) afterLink(); });
     body.replaceChildren(h('p', {}, t('pairJoin')), qrSvg(session.payload), codeText(session.payload), h('p', { class: 'center small connecting' }, t('connecting')));
   };
-  scan = scanner({
-    hint: t('scanHint'),
-    onResult: (text) => {
-      const p = parsePayload(text);
-      const code = p && normalizeCode(p.code);
-      if (p && p.kind === 'answer') toast(t('isReply'));
-      else if (!p || !code) toast(t('badQr'));
-      else {
-        accept({ ...p, code });
-        return true;
-      }
-      return false;
-    },
-  });
+  const take = (text) => {
+    const p = parsePayload(text);
+    const code = p && normalizeCode(p.code);
+    if (p && p.kind === 'answer') toast(t('isReply'));
+    else if (!p || !code) toast(t('badQr'));
+    else {
+      accept({ ...p, code });
+      return true;
+    }
+    return false;
+  };
+  if (scanned && take(scanned)) return;
+  scan = scanner({ hint: t('scanHint'), onResult: take });
   body.replaceChildren(scan.el);
 }
 

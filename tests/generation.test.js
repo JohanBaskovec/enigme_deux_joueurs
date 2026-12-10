@@ -118,7 +118,7 @@ test('every text exists in both languages', () => {
     assert.ok(!/undefined/.test(signName({ shape: 'star', color: 'purple' })));
     for (const k of ['title', 'tagline', 'newGame', 'joinGame', 'enter', 'whichSign', 'helpFoot',
       'createLinked', 'createLinkedNow', 'createLinkedSub', 'pairTitle', 'preparing', 'pairHost1', 'pairHost2', 'scanReply',
-      'scanCode', 'scanHint', 'pairJoin', 'noCamera', 'useText', 'useTextHow', 'copy', 'copied', 'pasteInstead', 'pastePlaceholder', 'useCode', 'badQr', 'isReply', 'notReply', 'connecting', 'connectFail',
+      'scanCode', 'scanHint', 'pairJoin', 'noCamera', 'useText', 'useTextHow', 'copy', 'copied', 'pasteInstead', 'pastePlaceholder', 'useCode', 'badQr', 'isReply', 'notReply', 'switchedJoin', 'connecting', 'connectFail',
       'tryAgain', 'playWithout', 'cancel', 'versionMismatch', 'linkOn', 'linkOff', 'linkLost', 'reconnect',
       'reconnectShow', 'reconnectScan', 'reconnectText', 'doorLinked', 'connectedLobby', 'enterTogether', 'skipLinked']) {
       assert.ok(typeof t(k) === 'string' && t(k).length > 2 && t(k) !== k, `${l}: ${k}`);
