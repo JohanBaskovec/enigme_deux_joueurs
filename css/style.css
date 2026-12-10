@@ -530,31 +530,6 @@ p { margin: 0.5em 0; }
 .clues { padding-left: 1.2em; margin: 0; font-family: Georgia, serif; font-size: 1.05rem; }
 .clues li { margin: 0.4em 0; }
 
-/* ---------- spot the difference ---------- */
-
-.spot-grid {
-  display: grid;
-  grid-template-columns: 18px repeat(var(--cols), 1fr);
-  gap: 4px;
-  max-width: 380px;
-  margin: 0 auto;
-  width: 100%;
-  align-items: center;
-}
-.spot-label { text-align: center; font-weight: 700; font-size: 0.85rem; opacity: 0.7; }
-.spot-cell {
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: 10px;
-  background: var(--panel);
-  border: 2px solid transparent;
-  padding: 0;
-}
-.note .spot-cell { background: #fff9; }
-.spot-cell .icon { width: 70%; height: auto; }
-.spot-cell.marked { border-color: var(--accent); background: var(--panel2); box-shadow: 0 0 0 2px var(--accent); }
-
 /* ---------- dev gallery ---------- */
 
 .dev-out { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 24px; margin-top: 16px; }
@@ -716,26 +691,59 @@ p { margin: 0.5em 0; }
 @keyframes sink { 50% { opacity: 0.2; } }
 .hopper { font-size: 9px; transition: x 0.2s, y 0.2s; pointer-events: none; }
 
-/* ---------- shadow theatre ---------- */
+/* ---------- folded paper ---------- */
 
-.shadow-shelf {
+.folded-paper {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  padding: 12px;
-  border-radius: 14px;
-  background: linear-gradient(#5d4329, #4a341f);
+  grid-template-columns: repeat(var(--w), 1fr);
+  gap: 3px;
+  width: calc(var(--w) * 40px);
+  max-width: 100%;
+  margin: 0 auto 6px;
+  padding: 6px;
+  border-radius: 6px;
+  background: #f4ead2;
+  box-shadow: 3px 3px 0 #d8c9a5, 6px 6px 0 #c2b38f, 0 8px 18px #0006;
 }
-.shadow-item { font-size: 2.2rem; aspect-ratio: 1; border-radius: 14px; border: 2px solid transparent; background: #ffffff14; }
-.shadow-item.on { border-color: var(--accent); background: #ffffff30; box-shadow: 0 0 16px #fff6; }
-.shadow-wall {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 18px;
-  padding: 18px;
-  border-radius: 10px;
-  background: radial-gradient(circle at 50% 30%, #fffbe8, #e6d8b4);
+.folded-paper span { aspect-ratio: 1; border-radius: 4px; background: #fffaf0; }
+.folded-paper span.hole, .sheet-cell.hole { background: radial-gradient(circle, #15132a 38%, #fffaf0 41%); }
+.sheet-grid {
+  display: grid;
+  grid-template-columns: 18px repeat(var(--n), 1fr);
+  gap: 3px;
+  max-width: 360px;
+  width: 100%;
+  margin: 0 auto 12px;
+  align-items: center;
 }
-.shadow { font-size: 3.4rem; filter: brightness(0); opacity: 0.85; display: inline-block; }
-.shadow.mirror { transform: scaleX(-1); }
+.sheet-label { text-align: center; font-weight: 700; font-size: 0.8rem; opacity: 0.7; }
+.sheet-cell { aspect-ratio: 1; border: 0; padding: 0; border-radius: 4px; background: #f4ead2; }
+.fold-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.fold-step { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: center; font-family: Georgia, serif; }
+.fold-diagram { width: 76px; height: 76px; }
+.fold-ghost { fill: none; stroke: #3b322655; stroke-width: 0.12; stroke-dasharray: 0.4 0.3; }
+.fold-paper { fill: #fffaf0; stroke: #3b3226; stroke-width: 0.15; }
+.fold-flap { fill: #d9e6f5; }
+.fold-final { fill: #f3c98b; }
+.fold-line { stroke: #c24d2c; stroke-width: 0.15; stroke-dasharray: 0.45 0.3; }
+.fold-arrow { fill: none; stroke: #3b7bd1; stroke-width: 0.22; }
+.fold-head { fill: #3b7bd1; }
+
+/* ---------- lighthouse ---------- */
+
+.lighthouse { display: block; width: 190px; margin: 0 auto 12px; }
+.lh-tower { fill: #f1ede4; }
+.lh-stripe { fill: #c84b3c; }
+.lh-room { fill: #2c2a48; stroke: #f1ede4; stroke-width: 1.2; }
+.lh-roof { fill: #c84b3c; }
+.lh-rock { fill: #4a4766; }
+.lh-lamp { fill: #4a4766; transition: fill 0.05s; }
+.lh-beam { fill: #fff3a6; opacity: 0; transition: opacity 0.05s; }
+.lighthouse.lit .lh-lamp { fill: #fff3a6; filter: drop-shadow(0 0 4px #fff3a6); }
+.lighthouse.lit .lh-beam { opacity: 0.45; }
+.code-book { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 16px; font-family: Georgia, serif; font-size: 1.1rem; }
+.code-entry { display: flex; align-items: center; gap: 10px; border-bottom: 1px dashed #3b322633; padding: 2px 0; }
+.code-entry b { width: 1.2em; }
+.signal { display: inline-flex; align-items: center; gap: 5px; }
+.sig-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--paper-ink); }
+.sig-dash { width: 26px; height: 9px; border-radius: 5px; background: var(--paper-ink); }

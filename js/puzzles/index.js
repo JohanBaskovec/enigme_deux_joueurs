@@ -10,16 +10,16 @@ import cipher from './cipher.js';
 import chimes from './chimes.js';
 import treasure from './treasure.js';
 import clues from './clues.js';
-import spot from './spot.js';
 import clocks from './clocks.js';
 import balance from './balance.js';
 import shelf from './shelf.js';
 import stencil from './stencil.js';
 import stones from './stones.js';
-import shadows from './shadows.js';
+import folding from './folding.js';
+import lighthouse from './lighthouse.js';
 
 export const PUZZLE_LIST = [
-  glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues, spot,
-  clocks, balance, shelf, stencil, stones, shadows,
+  glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues,
+  clocks, balance, shelf, stencil, stones, folding, lighthouse,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

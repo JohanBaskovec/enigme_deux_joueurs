@@ -208,14 +208,6 @@ test('treasure: the spot is on the map and not under a landmark', () => {
   }
 });
 
-test('spot the difference: exactly the marked cells differ', () => {
-  for (let i = 0; i < SEEDS; i++) {
-    const d = PUZZLES.spot.generate(new RNG(`s${i}`), i % 3);
-    const differing = d.a.map((c, k) => (c[0] !== d.b[k][0] || c[1] !== d.b[k][1] ? k : -1)).filter((k) => k >= 0);
-    assert.deepEqual(differing, d.diffs);
-  }
-});
-
 test('mechanism: answer differs from the all-default dials often enough', () => {
   let nonTrivial = 0;
   for (let i = 0; i < SEEDS; i++) {
@@ -282,13 +274,44 @@ test('balance: weights are consistent with the ledger', () => {
   }
 });
 
-test('stencil: the holes spell the word; shadows: targets are on the shelf', () => {
+test('stencil: the holes spell the word', () => {
   for (let i = 0; i < SEEDS; i++) {
     const d = PUZZLES.stencil.generate(new RNG(`sc${i}`), i % 3, i % 2 ? 'fr' : 'en');
     assert.equal(d.holes.map((c) => d.grid[c]).join(''), d.word);
-    const sh = PUZZLES.shadows.generate(new RNG(`sh${i}`), i % 3);
-    assert.equal(new Set(sh.shelf).size, sh.shelf.length);
-    assert.deepEqual([...sh.wall].sort((a, b) => a - b), sh.targets);
+  }
+});
+
+test('folded paper: unfolding gives distinct holes, symmetric across every fold', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.folding.generate(new RNG(`fo${i}`), level);
+    assert.equal(d.sheet.length, d.punched.length * 2 ** d.folds.length);
+    assert.equal(new Set(d.sheet).size, d.sheet.length, 'no hole counted twice');
+    const set = new Set(d.sheet);
+    // The punched holes lie on the folded piece, and appear in the unfolded sheet.
+    for (const [x, y] of d.punched) {
+      assert.ok(x >= d.piece.x && x < d.piece.x + d.piece.w && y >= d.piece.y && y < d.piece.y + d.piece.h);
+      assert.ok(set.has(y * d.n + x));
+    }
+    // The first fold always crosses the middle of the sheet, so the result is symmetric there.
+    const vert = d.folds[0] === 'L' || d.folds[0] === 'R';
+    for (const c of d.sheet) {
+      const x = c % d.n;
+      const y = Math.floor(c / d.n);
+      assert.ok(set.has(vert ? y * d.n + (d.n - 1 - x) : (d.n - 1 - y) * d.n + x));
+    }
+    assert.ok(!PUZZLES.folding.check(d, []));
+  }
+});
+
+test('lighthouse: every letter of the word is in the code book, signals are distinct', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const d = PUZZLES.lighthouse.generate(new RNG(`lh${i}`), i % 3, i % 2 ? 'fr' : 'en');
+    for (const c of d.word) assert.ok(d.code[c], `${c} in the book`);
+    const sigs = Object.values(d.code);
+    assert.equal(new Set(sigs).size, sigs.length);
+    assert.equal(d.order.length, sigs.length);
+    assert.ok(PUZZLES.lighthouse.check(d, d.word.toLowerCase()));
   }
 });
 

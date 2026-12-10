@@ -61,13 +61,13 @@ force a language.
 | Wind chimes | Five jumbled chimes, found by ear | The tune as dots on a staff |
 | Treasure map | Map with landmarks and named edges (Sea, Mountains…) | Walking directions |
 | Split clues | Half the clues to a safe code + keypad | The other half (only unique together) |
-| Spot the difference | One version of a pattern, marks differences | The other version |
 | Tea clocks | A wall of clocks + a clock to set | Which clock to start from and how much time to add/take away |
 | The balance | A scale, a parcel of known weight, figurines to put on the pan | A ledger of weights, some only given relative to others |
 | The bookshelf | Colored books with symbols on their spines, to swap into order | Logic clues ("the red book is somewhere left of the ★ book"…), one solution |
 | Cardan grille | A grid of letters; types the hidden word | The holes of a stencil card (given turned on hard rooms) |
 | Stepping stones | A pond of numbered, colored stones to hop across | The rule for safe stones ("even, but never blue; a frog makes any stone safe") |
-| Shadow theatre | A shelf of objects to pick from | The shadows they cast on the wall (mirrored on hard rooms) |
+| Folded paper | A folded paper with holes punched through it; a blank sheet to punch | How it was folded (1 to 3 folds) |
+| The lighthouse | A lamp flashing a word in short and long flashes | The lighthouse's code book (different in every house) |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 
