@@ -5,7 +5,7 @@ import { PUZZLES, PUZZLE_LIST } from './puzzles/index.js';
 
 // Bump when generation changes: the lobby fingerprint then differs, so two
 // phones running different versions notice right away.
-export const VERSION = '5';
+export const VERSION = '6';
 
 export const LENGTHS = [5, 8, 12];
 
@@ -77,8 +77,14 @@ export function randomCode(lengthIndex, timeIndex = 0, houseLang = 'en', rand = 
   return `${word}-${num}`;
 }
 
-export function buildGame(code) {
-  const rng = new RNG(`echo:${VERSION}:${code}`);
+/**
+ * The whole house for a code. Connected games (phones linked over the local
+ * network) also get the real-time puzzles, and a different house.
+ */
+export function buildGame(code, { linked = false } = {}) {
+  const seed = `echo:${VERSION}:${code}${linked ? ':link' : ''}`;
+  const rng = new RNG(seed);
+  const types = PUZZLE_LIST.filter((p) => linked || !p.realtime).map((p) => p.id);
   const length = codeLength(code);
   const houseLang = codeLang(code);
 
@@ -87,7 +93,7 @@ export function buildGame(code) {
   const order = [];
   let bag = [];
   while (order.length < length) {
-    if (!bag.length) bag = rng.shuffle(PUZZLE_LIST.map((p) => p.id));
+    if (!bag.length) bag = rng.shuffle(types);
     const i = bag[0] === order[order.length - 1] && bag.length > 1 ? 1 : 0;
     order.push(bag.splice(i, 1)[0]);
   }
@@ -96,7 +102,7 @@ export function buildGame(code) {
   const rooms = order.map((type, idx) => {
     const P = PUZZLES[type];
     const level = Math.min(2, Math.floor((idx * 3) / length));
-    const rr = new RNG(`echo:${VERSION}:${code}:room${idx}`);
+    const rr = new RNG(`${seed}:room${idx}`);
     const data = P.generate(rr, level, houseLang);
     const flavor = rr.int(0, P.flavor.length - 1); // index: text is picked at render time
     // Four door signs with four different shapes, so they're easy to tell apart.
@@ -108,5 +114,5 @@ export function buildGame(code) {
 
   const fp = hashString(VERSION + JSON.stringify(rooms.map((r) => [r.type, r.data, r.solver, r.door])));
   const fingerprint = [0, 1, 2].map((i) => SIGNS[((fp >>> (i * 10)) & 1023) % SIGNS.length]);
-  return { code, length, houseLang, minutes: codeMinutes(code), rooms, fingerprint };
+  return { code, linked, length, houseLang, minutes: codeMinutes(code), rooms, fingerprint };
 }

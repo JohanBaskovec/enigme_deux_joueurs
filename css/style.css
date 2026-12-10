@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --bg: #17162a;
   --bg2: #201e38;
@@ -803,3 +804,41 @@ p { margin: 0.5em 0; }
 .laser-emitter { fill: #ff6b6b; }
 .laser-beam { fill: none; stroke: #ff6b6b; stroke-width: 1.1; stroke-linejoin: round; filter: drop-shadow(0 0 1.2px #ff6b6b); pointer-events: none; }
 .laser-mirror { stroke: #cfe8ff; stroke-width: 1.4; stroke-linecap: round; pointer-events: none; }
+
+/* ---------- connected play ---------- */
+
+.pair { display: grid; gap: 12px; }
+.qr { display: block; width: min(78vw, 300px); height: auto; margin: 4px auto; border-radius: 12px; background: #fff; }
+.scanner { display: grid; gap: 8px; }
+.scan-view { position: relative; width: min(86vw, 340px); aspect-ratio: 1; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #000; }
+.scan-view video { width: 100%; height: 100%; object-fit: cover; }
+.scan-frame { position: absolute; inset: 14%; border: 3px solid #fff9; border-radius: 14px; box-shadow: 0 0 0 999px #0005; }
+.connecting { animation: breathe 1.4s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 0.5; } to { opacity: 1; } }
+.link-chip { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--panel); font-size: 1.05rem; }
+.link-chip.on { background: #2f5d46; }
+.linked-note { color: inherit; }
+.needs-link { margin-bottom: 12px; }
+.needs-link[hidden] { display: none; }
+
+/* ---------- night watch ---------- */
+
+.rover-dark {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 170px;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 40%, #3a2f1c 0, #0d0b16 60%);
+  margin-bottom: 6px;
+}
+.rover-lamp { font-size: 3.2rem; filter: drop-shadow(0 0 14px #ffb54d); transition: filter 0.3s; }
+.rover-lamp.cold { filter: drop-shadow(0 0 16px #7fc8ff) hue-rotate(160deg); }
+.rover-status { min-height: 1.4em; margin: 0; text-align: center; color: var(--muted); }
+.rover-pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-areas: '. up .' 'left . right' '. down .'; gap: 8px; }
+.pad-up { grid-area: up; } .pad-down { grid-area: down; } .pad-left { grid-area: left; } .pad-right { grid-area: right; }
+.rover-map { width: 100%; max-width: 320px; display: block; margin: 0 auto; }
+.rover-floor { fill: #f6efdc; }
+.rover-wall { stroke: #3b3226; stroke-width: 1; stroke-linecap: round; }
+.rover-token { font-size: 7px; transition: x 0.25s, y 0.25s; }
+.rover-pad .btn { width: 100%; }

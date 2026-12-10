@@ -13,6 +13,8 @@ import { clueText } from '../js/puzzles/clues.js';
 import { WORDS, _readings } from '../js/puzzles/cipher.js';
 import { _countSolutions, _peers } from '../js/puzzles/mosaic.js';
 import { _trace } from '../js/puzzles/laser.js';
+import { ghostCells } from '../js/puzzles/rover.js';
+import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
 const CODE_WORDS = CODE_WORDS_EN;
@@ -114,8 +116,14 @@ test('every text exists in both languages', () => {
       }
     }
     assert.ok(!/undefined/.test(signName({ shape: 'star', color: 'purple' })));
-    for (const k of ['title', 'tagline', 'newGame', 'joinGame', 'enter', 'whichSign', 'helpFoot']) assert.ok(t(k).length > 2, k);
-    assert.equal(t('help').length, 6);
+    for (const k of ['title', 'tagline', 'newGame', 'joinGame', 'enter', 'whichSign', 'helpFoot',
+      'createLinked', 'createLinkedNow', 'createLinkedSub', 'pairTitle', 'preparing', 'pairHost1', 'pairHost2', 'scanReply',
+      'scanCode', 'scanHint', 'pairJoin', 'cameraError', 'badQr', 'isReply', 'notReply', 'connecting', 'connectFail',
+      'tryAgain', 'playWithout', 'cancel', 'versionMismatch', 'linkOn', 'linkOff', 'linkLost', 'reconnect',
+      'reconnectShow', 'reconnectScan', 'reconnectText', 'doorLinked', 'connectedLobby', 'enterTogether', 'skipLinked']) {
+      assert.ok(typeof t(k) === 'string' && t(k).length > 2 && t(k) !== k, `${l}: ${k}`);
+    }
+    assert.equal(t('help').length, 7);
   }
   setLang('fr');
   assert.equal(signName({ shape: 'star', color: 'purple' }), 'Étoile violette');
@@ -381,4 +389,94 @@ test('crystal beam: the planned mirrors light every crystal, the bare beam does 
     assert.ok(!d.gems.every((g) => bare.includes(g)));
     assert.ok(!d.gems.some((g) => d.pillars.includes(g)));
   }
+});
+
+test('night watch: the door can always be reached dodging the ghosts, one step per tick', () => {
+  const DIR = [[0, -1, 1], [1, 0, 2], [0, 1, 4], [-1, 0, 8]];
+  for (let i = 0; i < 60; i++) {
+    const d = PUZZLES.rover.generate(new RNG(`ro${i}`), i % 3);
+    assert.ok(PUZZLES.rover.check(d, PUZZLES.rover.answer(d)));
+    assert.ok(!ghostCells(d, 0).includes(d.start));
+    // Breadth-first search over (square, time): each tick, stay or take one step.
+    const period = d.ghosts.reduce((acc, r) => acc * (2 * (r.length - 1)), 1);
+    const seen = new Set([`${d.start}:0`]);
+    let frontier = [[d.start, 0]];
+    let won = false;
+    for (let step = 0; step < 400 && frontier.length && !won; step++) {
+      const next = [];
+      for (const [c, k] of frontier) {
+        const opts = [c, ...DIR.filter(([, , bit]) => d.open[c] & bit).map(([dx, dy]) => c + dy * d.n + dx)];
+        for (const nc of opts) {
+          if (ghostCells(d, k).includes(nc) || ghostCells(d, k + 1).includes(nc)) continue;
+          if (nc === d.exit) won = true;
+          const key = `${nc}:${(k + 1) % period}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            next.push([nc, k + 1]);
+          }
+        }
+      }
+      frontier = next;
+    }
+    assert.ok(won, `rover seed ro${i} is solvable`);
+  }
+});
+
+test('connected houses add the real-time rooms; others never have them', () => {
+  for (let i = 0; i < 40; i++) {
+    const code = `FERN-${100 + i * 12}`;
+    assert.ok(!buildGame(code).rooms.some((r) => PUZZLES[r.type].realtime));
+    const linked = buildGame(code, { linked: true });
+    assert.equal(linked.linked, true);
+  }
+  // Over many connected houses, the real-time rooms do show up.
+  let seen = 0;
+  for (let i = 0; i < 40; i++) if (buildGame(`FERN-${110 + i * 12}`, { linked: true }).rooms.some((r) => PUZZLES[r.type].realtime)) seen++;
+  assert.ok(seen > 10, `real-time rooms in ${seen} of 40 connected 12-room houses`);
+});
+
+const CHROME_OFFER = [
+  'v=0', 'o=- 2046545925761443166 2 IN IP4 127.0.0.1', 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=extmap-allow-mixed', 'a=msid-semantic: WMS',
+  'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+  'a=candidate:1615957798 1 udp 2113937151 0db250fc-dc9f-4867-9fcd-cad15c2d0226.local 33697 typ host generation 0 network-cost 999',
+  'a=ice-ufrag:TOWW', 'a=ice-pwd:oJvPxfnwD3mb48J2ZFW2k8eR', 'a=ice-options:trickle',
+  'a=fingerprint:sha-256 DB:51:82:CB:04:50:A6:30:DF:90:E4:93:7F:8A:FD:CB:04:6B:4E:94:39:5A:50:3F:50:6D:67:32:B9:C8:35:34',
+  'a=setup:actpass', 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144', '',
+].join('\r\n');
+const FIREFOX_ANSWER = [
+  'v=0', 'o=mozilla...THIS_IS_SDPARTA-99.0 123 0 IN IP4 0.0.0.0', 's=-', 't=0 0',
+  'a=fingerprint:sha-256 0A:1B:2C:3D:4E:5F:60:71:82:93:A4:B5:C6:D7:E8:F9:0A:1B:2C:3D:4E:5F:60:71:82:93:A4:B5:C6:D7:E8:F9',
+  'a=group:BUNDLE 0', 'a=ice-options:trickle', 'a=msid-semantic:WMS *',
+  'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
+  'a=candidate:0 1 UDP 2122252543 192.168.1.23 51111 typ host',
+  'a=candidate:1 1 UDP 2122187007 fe80::1c2b:3d4e:5f60:7182 51112 typ host',
+  'a=candidate:2 1 TCP 2105524479 192.168.1.23 9 typ host tcptype active',
+  'a=candidate:3 1 UDP 2122252543 192.168.1.23 51111 typ host',
+  'a=sendrecv', 'a=end-of-candidates', 'a=ice-pwd:8f1a2b3c4d5e6f708192a3b4c5d6e7f8', 'a=ice-ufrag:9a8b7c6d',
+  'a=mid:0', 'a=setup:active', 'a=sctp-port:5000', 'a=max-message-size:1073741823', '',
+].join('\r\n');
+
+test('connection codes: SDP packing keeps what is needed to connect, and stays short', () => {
+  const packed = packSdp(CHROME_OFFER);
+  assert.ok(packed.length < 130, packed);
+  const sdp = unpackSdp(packed);
+  for (const line of ['a=ice-ufrag:TOWW', 'a=ice-pwd:oJvPxfnwD3mb48J2ZFW2k8eR', 'a=setup:actpass',
+    'a=fingerprint:sha-256 DB:51:82:CB:04:50:A6:30:DF:90:E4:93:7F:8A:FD:CB:04:6B:4E:94:39:5A:50:3F:50:6D:67:32:B9:C8:35:34',
+    '0db250fc-dc9f-4867-9fcd-cad15c2d0226.local 33697 typ host']) assert.ok(sdp.includes(line), line);
+  assert.equal(packSdp(sdp), packed, 'packing is stable');
+
+  const ff = unpackSdp(packSdp(FIREFOX_ANSWER));
+  assert.ok(ff.includes('a=setup:active'));
+  assert.ok(ff.includes('192.168.1.23 51111 typ host'));
+  assert.ok(ff.includes('fe80::1c2b:3d4e:5f60:7182 51112 typ host'), 'IPv6 kept');
+  assert.equal((ff.match(/a=candidate/g) || []).length, 2, 'TCP and duplicate candidates dropped');
+  assert.ok(ff.indexOf('192.168.1.23') < ff.indexOf('fe80::'), 'IPv4 first');
+
+  const offer = offerPayload({ code: 'LUNE-205', room: 3, role: 'sun', elapsed: 125400, timerOff: true }, packed);
+  assert.ok(offer.length < 200, `${offer.length} characters`);
+  assert.deepEqual(parsePayload(offer), { kind: 'offer', code: 'LUNE-205', room: 3, role: 'sun', elapsed: 125000, timerOff: true, sdp: packed });
+  const fresh = parsePayload(offerPayload({ code: 'FERN-527', room: 0, role: 'moon', elapsed: null }, packed));
+  assert.equal(fresh.elapsed, null);
+  assert.deepEqual(parsePayload(answerPayload('FERN-527', packed)), { kind: 'answer', code: 'FERN-527', sdp: packed });
+  for (const junk of ['', 'hello', 'EH1~X~1', 'https://example.com']) assert.equal(parsePayload(junk), null);
 });

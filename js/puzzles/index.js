@@ -20,10 +20,11 @@ import lighthouse from './lighthouse.js';
 import pipes from './pipes.js';
 import mosaic from './mosaic.js';
 import laser from './laser.js';
+import rover from './rover.js';
 
 export const PUZZLE_LIST = [
   glyphs, maze, constellation, mechanism, levers, cipher, chimes, treasure, clues,
   clocks, balance, shelf, stencil, stones, folding, lighthouse,
-  pipes, mosaic, laser,
+  pipes, mosaic, laser, rover,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

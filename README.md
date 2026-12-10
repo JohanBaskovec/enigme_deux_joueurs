@@ -10,7 +10,7 @@ so you can only get out by talking.
   (e.g. `FERN-527`); the other joins with it. The whole house is generated from that
   code, identically on both phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  19 kinds of puzzle, each with its own procedural generator and difficulty ramp.
+  20 kinds of puzzle, each with its own procedural generator and difficulty ramp.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
   *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3). There's never a
   game over: if the clock runs out you can keep playing without it. There's also a skip
@@ -18,6 +18,29 @@ so you can only get out by talking.
 - **English and French.** Each phone picks its own language (auto-detected, with an
   EN | FR switch on the title screen and in the menu). The two players can even use
   different languages in the same game.
+
+## Connected play (same Wi-Fi or hotspot)
+
+Choose **Create & connect the phones** on the first phone, then **Join a game → Scan the
+other phone's code** on the second. Phone B scans A's QR code, A scans B's reply, and the
+phones are linked: no internet, no server, no account. From then on:
+
+- rooms follow each other on both phones (no door signs to match), and either phone can
+  skip a room for both;
+- the two timers stay in step;
+- a **real-time room** joins the house: *The night watch*, where one player drives a lantern
+  through a dark maze and the other watches it live, dodging patrolling ghosts;
+- starting another game from a connected phone builds it on both at once.
+
+How it works: the two QR codes carry a compact WebRTC offer and answer (about 150
+characters each). The phones then talk directly over the local network through a WebRTC
+data channel (no STUN/TURN servers configured, so nothing leaves the network). If the
+connection drops (a reload, a locked phone), the game falls back to the door signs, and
+**⋯ → Reconnect the phones** pairs them again without losing progress.
+
+Notes: the camera only works on an **HTTPS** page (GitHub Pages is fine; `localhost` too),
+so a phone opening a laptop's `http://192.168…` address can't scan. Some public or guest
+Wi-Fi networks block devices from talking to each other; a phone's hotspot works.
 
 ## How a game works
 
@@ -71,12 +94,14 @@ force a language.
 | The waterworks | Valves, and which outlets need water / must stay dry | The map of the pipes under the floor |
 | The mosaic | A picture sudoku with half of the given tiles | The other half of the tiles (neither half is enough alone) |
 | The crystal beam | A beam of light and a few mirrors to place | Where the hidden crystals are |
+| The night watch *(connected only, real time)* | A direction pad in total darkness | The maze, the lantern and the ghosts, live |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 
 ## Running it
 
-It's a static site: plain HTML, CSS and JavaScript modules, no build step.
+It's a static site: plain HTML, CSS and JavaScript modules, no build step. Two small
+libraries are vendored in `js/vendor/` (QR code drawing and reading, see its README).
 
 ```bash
 npm start          # python3 -m http.server 8000, then open http://localhost:8000
@@ -97,7 +122,7 @@ seed, with the answer.
 npm test
 ```
 
-Generates hundreds of puzzles of every type and level and checks that each one is
+Also checks the WebRTC offer/answer packing used by the QR codes. Generates hundreds of puzzles of every type and level and checks that each one is
 solvable, that puzzles that must have a unique answer do (levers, split clues), that
 glyphs are clearly distinct, that the same code always builds the same house (whatever
 the interface language), and that every text exists in both languages.
@@ -118,5 +143,9 @@ Create `js/puzzles/<name>.js` exporting an object with:
 - `renderSolver(data, ctx)` and `renderGuide(data, ctx)` → DOM elements. Call
   `ctx.solve()` when the solver succeeds; `ctx.toast(msg)` for feedback.
 
-Then add it to `js/puzzles/index.js`. If your change alters generation, bump `VERSION`
+Then add it to `js/puzzles/index.js`.
+
+Real-time puzzles set `realtime: true`: they only appear in connected houses and receive
+`ctx.link` (`send(data)`, `on(fn)`, `connected()`, `onStatus(fn)`) to stream state between
+the phones (let one phone, usually the solver's, run the simulation). If your change alters generation, bump `VERSION`
 in `js/game.js`.
