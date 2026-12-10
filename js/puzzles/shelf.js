@@ -5,7 +5,7 @@ import { h, shake } from '../ui.js';
 import { note, cooldown } from '../widgets.js';
 import { shapeSvg, PALETTE } from '../art.js';
 import * as audio from '../audio.js';
-import { tr, colorName, shapeName, shapeGender } from '../i18n.js';
+import { tr, lang, colorName, shapeName, shapeGender } from '../i18n.js';
 import { range } from '../rng.js';
 
 const COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'];
@@ -171,6 +171,7 @@ export default {
   ],
   generate,
   answer,
+  answerText: (d) => `Left to right: ${d.order.map((b) => { const { color, symbol } = d.books[b]; return lang() === 'fr' ? `${shapeName(symbol)} ${colorName(color, shapeGender(symbol))}` : `${colorName(color)} ${shapeName(symbol)}`; }).join(', ')}`,
   check,
   solverHint: () => tr(T).solver,
   guideHint: () => tr(T).guide,

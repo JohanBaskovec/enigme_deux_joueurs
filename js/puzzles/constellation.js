@@ -109,6 +109,7 @@ export default {
   ],
   generate,
   answer,
+  answerText: (d) => `Stars at (x, y from the top-left, 0–100): ${d.group.map((i) => `(${d.stars[i].x}, ${d.stars[i].y})`).join(' ')}`,
   check,
   solverHint: (d) => tr(T).solver(d.group.length),
   guideHint: (d) => tr(T).guide(d.group.length, d.rot),

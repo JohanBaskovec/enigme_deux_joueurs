@@ -139,6 +139,7 @@ export default {
   ],
   generate,
   answer,
+  answerText: (d) => `Put ${answer(d).map((f) => ICONS[f]).join(' ')} on the pan (any set weighing ${d.target} works).`,
   check,
   solverHint: (d) => tr(T).solver(d.target),
   guideHint: () => tr(T).guide,

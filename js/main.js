@@ -433,7 +433,7 @@ function devScreen() {
     out.replaceChildren(
       h('section', {}, h('h3', {}, t('solverRole')), h('p', { class: 'small' }, P.solverHint(data)), P.renderSolver(data, ctx)),
       h('section', {}, h('h3', {}, t('guideRole')), h('p', { class: 'small' }, P.guideHint(data)), P.renderGuide(data, ctx)),
-      h('details', {}, h('summary', {}, 'Answer'), h('pre', {}, JSON.stringify(P.answer(data)))));
+      h('details', {}, h('summary', {}, 'Answer'), P.answerText && h('p', {}, P.answerText(data)), h('pre', {}, JSON.stringify(P.answer(data)))));
   };
   [seedInput, levelSel, typeSel].forEach((el) => el.addEventListener('change', render));
   document.body.classList.add('dev');

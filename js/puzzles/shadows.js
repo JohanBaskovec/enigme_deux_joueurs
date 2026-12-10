@@ -76,6 +76,7 @@ export default {
   ],
   generate,
   answer,
+  answerText: (d) => `Pick ${d.targets.map((i) => d.shelf[i]).join(' ')}`,
   check,
   solverHint: (d) => tr(T).solver(d.targets.length),
   guideHint: (d) => tr(T).guide(d.mirror),

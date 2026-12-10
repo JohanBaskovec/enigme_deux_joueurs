@@ -64,6 +64,7 @@ export default {
   ],
   generate,
   answer,
+  answerText: (d) => `Tap chimes ${answer(d).map((i) => i + 1).join(' ')} (counting from the left)`,
   check,
   solverHint: (d) => tr(T).solver(d.melody.length, d.lengthCue),
   guideHint: () => tr(T).guide,

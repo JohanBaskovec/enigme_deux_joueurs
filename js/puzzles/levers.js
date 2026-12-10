@@ -110,6 +110,7 @@ export default {
   ],
   generate,
   answer,
+  answerText: (d) => { const m = answer(d); return `Pull levers ${range(d.n).filter((i) => m & (1 << i)).map((i) => i + 1).join(', ')}, leave the rest up.`; },
   check,
   solverHint: () => tr(T).solver,
   guideHint: () => tr(T).guide,
