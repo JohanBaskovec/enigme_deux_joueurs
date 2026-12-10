@@ -30,6 +30,10 @@ import balloon from './balloon.js';
 import riddles from './riddles.js';
 import birds from './birds.js';
 import rowing from './rowing.js';
+import railway from './railway.js';
+import knock from './knock.js';
+import telescope from './telescope.js';
+import pingpong from './pingpong.js';
 
 export const PUZZLE_LIST = [
   glyphs, maze, constellation, mechanism, cabinets, treasure, clues,
@@ -37,5 +41,6 @@ export const PUZZLE_LIST = [
   pipes, laser, rover, safe, pans, duet, sink, panels,
   etch, mail, theatre, keepers, fireflies,
   balloon, riddles, birds, rowing,
+  railway, knock, telescope, pingpong,
 ];
 export const PUZZLES = Object.fromEntries(PUZZLE_LIST.map((p) => [p.id, p]));

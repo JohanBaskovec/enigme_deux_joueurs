@@ -24,6 +24,9 @@ import { step as balloonStep, layerAt, inField, overWay, SPEED as BALLOON_SPEED 
 import { ITEMS as RIDDLES } from '../js/puzzles/riddles.js';
 import { distinct, SYLLABLES } from '../js/puzzles/birds.js';
 import { buoys, crosses, step as rowStep } from '../js/puzzles/rowing.js';
+import { layout, owner } from '../js/puzzles/railway.js';
+import { judge } from '../js/puzzles/knock.js';
+import { arrival } from '../js/puzzles/pingpong.js';
 import { packSdp, unpackSdp, offerPayload, answerPayload, parsePayload } from '../js/net.js';
 import { setLang, signName, t } from '../js/i18n.js';
 
@@ -755,4 +758,83 @@ test('rowing boat: gates, rocks and sandbanks keep clear of each other; strokes 
   for (let k = 0; k < 60; k++) { both = rowStep(d, both, 0.033); left = rowStep(d, left, 0.033); }
   assert.ok(Math.abs(both.x - 50) < 1e-9 && both.y < 90);
   assert.ok(left.a > 0.3 && left.x > 50, 'the left oar turns the boat to the right');
+});
+
+test('model railway: every train has a station, both players have switches', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.railway.generate(new RNG(`rr${i}`), level, 'en');
+    const n = 2 ** d.depth;
+    assert.equal(d.stations.length, n);
+    for (const c of d.trains) assert.ok(d.stations.includes(c), `a station takes ${c}`);
+    d.trains.forEach((c, k) => k && assert.notEqual(c, d.trains[k - 1]));
+    assert.ok(d.trains.length >= d.goal);
+    if (level === 2) assert.equal(new Set(d.stations).size, n, 'hard rooms: every station its own colour');
+    else assert.ok(new Set(d.stations).size === 4);
+  }
+  for (const depth of [2, 3]) {
+    const pos = layout(depth);
+    const switches = Array.from({ length: 2 ** depth - 1 }, (_, k) => k + 1);
+    assert.ok(switches.some((sw) => owner(sw) === 's') && switches.some((sw) => owner(sw) === 'g'));
+    for (const [x, y] of Object.values(pos)) assert.ok(x >= 0 && x <= 100 && y > 0 && y < 100);
+  }
+});
+
+test('secret knock: the right rhythm at any speed opens, a wrong one does not', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.knock.generate(new RNG(`kn${i}`), level, 'en');
+    assert.equal(d.gaps.length + 1, [5, 7, 8][level]);
+    assert.notEqual(d.gaps.join(), [...d.gaps].reverse().join());
+    const knock = (gaps, unit, jitter = () => 0) => { let t = 1000; return [t, ...gaps.map((g) => (t += g * unit * (1 + jitter())))]; };
+    for (const unit of [200, 300, 500]) assert.ok(judge(d, knock(d.gaps, unit)).ok, `seed ${i} at ${unit} ms`);
+    const rng = new RNG(`kj${i}`);
+    assert.ok(judge(d, knock(d.gaps, 300, () => (rng.next() - 0.5) * 0.2)).ok, 'a little wobble is fine');
+    assert.ok(!judge(d, knock([...d.gaps].reverse(), 300)).ok, 'backwards is wrong');
+    assert.ok(!judge(d, knock(d.gaps.slice(1), 300)).ok, 'one knock short');
+    assert.ok(!judge(d, knock(d.gaps.map(() => 1), 300)).ok, 'all even');
+    assert.ok(PUZZLES.knock.check(d, knock(d.gaps, 250)));
+  }
+});
+
+test('observatory: patterns and smudges keep apart; the comet starts out of view', () => {
+  for (let i = 0; i < SEEDS; i++) {
+    const level = i % 3;
+    const d = PUZZLES.telescope.generate(new RNG(`tl${i}`), level, 'en');
+    assert.equal(d.patterns.length, [5, 6, 7][level]);
+    assert.equal(d.smudges.length, [3, 4, 5][level]);
+    assert.equal(new Set(d.patterns.map((p) => p.kind)).size, d.patterns.length);
+    const bright = d.patterns.flatMap((p) => p.stars);
+    for (const [x, y] of [...bright, ...d.smudges]) assert.ok(x > 0 && x < 300 && y > 0 && y < 200);
+    for (let a = 0; a < d.smudges.length; a++) {
+      for (let b = a + 1; b < d.smudges.length; b++) assert.ok(Math.hypot(d.smudges[a][0] - d.smudges[b][0], d.smudges[a][1] - d.smudges[b][1]) >= 45);
+      for (const st of bright) assert.ok(Math.hypot(d.smudges[a][0] - st[0], d.smudges[a][1] - st[1]) >= 14);
+    }
+    const c = d.smudges[d.comet];
+    assert.ok(Math.hypot(d.start[0] - c[0], d.start[1] - c[1]) >= 90);
+    assert.ok(PUZZLES.telescope.check(d, c));
+    assert.ok(!PUZZLES.telescope.check(d, d.smudges[(d.comet + 1) % d.smudges.length]));
+  }
+});
+
+test('ping-pong: the arrival marker matches where the ball really goes', () => {
+  const rng = new RNG('pp');
+  for (let i = 0; i < 300; i++) {
+    let x = 5 + rng.next() * 90;
+    let y = 87;
+    let vx = (rng.next() - 0.5) * 120;
+    let vy = -40 - rng.next() * 30;
+    const want = arrival(x, y, vx, vy);
+    // Fly it: to the net on this side, then mirrored on the partner's side.
+    let side = 0;
+    for (let k = 0; k < 100000; k++) {
+      x += vx * 0.001;
+      y += vy * 0.001;
+      if (x < 2.4) { x = 4.8 - x; vx = -vx; }
+      if (x > 97.6) { x = 195.2 - x; vx = -vx; }
+      if (side === 0 && y <= 0) { side = 1; x = 100 - x; vx = -vx; y = -y; vy = -vy; }
+      if (side === 1 && y >= 90) break;
+    }
+    assert.ok(Math.abs(x - want) < 1, `${x} vs ${want}`);
+  }
 });

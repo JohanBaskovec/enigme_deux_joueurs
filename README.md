@@ -11,7 +11,7 @@ so you can only get out by talking.
   no account. The whole house is generated from the game's code, identically on both
   phones, and each phone only shows its own half.
 - **Randomly generated, always solvable.** Every code builds a different house from
-  29 kinds of puzzle, each with its own procedural generator and difficulty ramp. Some
+  33 kinds of puzzle, each with its own procedural generator and difficulty ramp. Some
   happen in real time, on both phones at once.
 - **Chill, or against the clock: your choice.** When creating a game, pick a time limit:
   *No limit*, *Relaxed* (6 min per room), *Standard* (4) or *Tight* (3), and how many
@@ -118,6 +118,10 @@ force a language.
 | The sphinx's riddles | A shelf of objects to tap | The riddles (in both languages); every answer is on the shelf |
 | The dawn chorus | Birds singing in the garden (only this phone plays them) and a logbook of names | The field guide: each bird's song drawn as a sonogram (rising/falling whistles, high/low notes, trills, chips) |
 | The rowing boat *(real time)* | The left oar, and the order of the buoy gates | The right oar, and the sandbanks hidden under the water. Pull together to go straight, alone to turn |
+| The model railway *(real time)* | What each train carries (its colour), and some of the switches | Which colour each station takes, and the other switches; both see the trains roll |
+| The secret knock *(real time)* | The door, to knock on (any speed, the rhythm must be right) | The rhythm, drawn and playable, and each try drawn under it with the wrong gaps in red |
+| The observatory | A telescope: a small round patch of sky to drag around (upside down on hard rooms) | The star chart with named patterns and the comet circled; the decoy galaxies look just like it |
+| The ping-pong table *(real time)* | One end of the table, lit only near the bat | The other end. Keep a rally going; whoever hits sees where the ball will land and calls it out |
 
 Difficulty rises through the house (bigger mazes, longer codes, more rules, turned charts…).
 
